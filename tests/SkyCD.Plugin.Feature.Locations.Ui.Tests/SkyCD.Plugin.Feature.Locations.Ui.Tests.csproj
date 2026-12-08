@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>disable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+        <!-- xUnit v3 makes this test assembly the process entry assembly, so HostVersionProvider reads its
+             version as the host version. Mirror the app's 3.0.0 or every first-party plug-in
+             (MinHostVersion 3.0.0) is spuriously host-incompatible and never loads in integration tests. -->
+        <AssemblyVersion>3.0.0.0</AssemblyVersion>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.6"/>
+        <PackageReference Include="Avalonia.Themes.Simple" Version="12.1.6"/>
+        <PackageReference Include="coverlet.collector" Version="10.1.0"/>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0"/>
+        <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]"/>
+        <!-- Avalonia.Headless.XUnit 12.1.4 requires the xUnit 3.2.2 extensibility API. -->
+        <PackageReference Include="xunit.v3" Version="[3.2.2]"/>
+        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1"/>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.Presentation/SkyCD.Presentation.csproj" />
+        <ProjectReference Include="$(SkyCDHostRoot)/tests/SkyCD.TestSupport/SkyCD.TestSupport.csproj" />
+        <ProjectReference Include="../../src/SkyCD.Plugin.Feature.Locations/SkyCD.Plugin.Feature.Locations.csproj" />
+        <AvaloniaResource Include="$(SkyCDHostRoot)/src/SkyCD.App/Styles/DesignTokens.axaml" Link="Styles/DesignTokens.axaml" />
+        <AvaloniaResource Include="$(SkyCDHostRoot)/src/SkyCD.App/Styles/GlobalStyles.axaml" Link="Styles/GlobalStyles.axaml" />
+        <AvaloniaResource Include="$(SkyCDHostRoot)/src/SkyCD.App/Styles/ButtonStyles.axaml" Link="Styles/ButtonStyles.axaml" />
+    </ItemGroup>
+</Project>

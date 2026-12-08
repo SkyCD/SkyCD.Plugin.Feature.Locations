@@ -1,0 +1,106 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:mapsui="clr-namespace:Mapsui.UI.Avalonia;assembly=Mapsui.UI.Avalonia"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:input="using:SkyCD.UI.Controls.Inputs"
+        xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI"
+        xmlns:converters="using:Avalonia.Data.Converters"
+        xmlns:models="clr-namespace:SkyCD.Plugin.Feature.Locations.Models"
+        xmlns:g="using:System.Globalization"
+        xmlns:flag="using:Flags.Icons.Avalonia"
+        xmlns:views="using:SkyCD.Plugin.Feature.Locations.Views"
+        x:Class="SkyCD.Plugin.Feature.Locations.Views.LocationEditorWindow"
+        Width="800" Height="450" CanResize="False" Classes="compact"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <views:CountryFlagConverter x:Key="CountryFlag" />
+    </Window.Resources>
+    <Window.Styles>
+        <StyleInclude Source="avares://Flags.Icons.Avalonia/FlagIcon.xaml" />
+    </Window.Styles>
+    <Grid RowDefinitions="*,Auto" Margin="{DynamicResource SkyInsetLg}" RowSpacing="{DynamicResource SkySpaceSm}">
+        <ScrollViewer>
+            <StackPanel Spacing="{DynamicResource SkySpaceSm}">
+                <input:LabeledTextBox Label="{i18n:Translate {x:Static models:LocationsKeys.LocationName}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                      x:Name="NameInput" LostFocus="OnNameLostFocus" />
+                <CheckBox x:Name="GeographicInput" Content="{i18n:Translate {x:Static models:LocationsKeys.Geographic}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
+                <Grid x:Name="GeographicFields" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
+                      ColumnSpacing="{DynamicResource SkySpaceLg}" RowSpacing="{DynamicResource SkySpaceXs}">
+                    <StackPanel x:Name="LocationInputs" Spacing="{DynamicResource SkySpaceXs}">
+                        <Label Target="{Binding #CountryInput}" Content="{i18n:Translate {x:Static models:LocationsKeys.Country}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
+                        <ComboBox x:Name="CountryInput" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="g:RegionInfo">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource SkySpaceXs}"
+                                          AutomationProperties.Name="{Binding DisplayName}">
+                                        <flag:FlagIcon Width="{DynamicResource SkyIconSize}"
+                                                       Height="{DynamicResource SkyIconSize}"
+                                                       VerticalAlignment="Center"
+                                                       Twemoji="{Binding TwoLetterISORegionName, Converter={StaticResource CountryFlag}}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding DisplayName}" VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <input:LabeledTextBox Label="{i18n:Translate {x:Static models:LocationsKeys.City}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                              x:Name="CityInput" />
+                        <input:LabeledTextBox Label="{i18n:Translate {x:Static models:LocationsKeys.Address}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                              x:Name="AddressInput" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SkySpaceSm}">
+                            <input:LabeledTextBox Label="{i18n:Translate {x:Static models:LocationsKeys.Floor}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                                  x:Name="FloorInput" />
+                            <input:LabeledTextBox Grid.Column="1" Label="{i18n:Translate {x:Static models:LocationsKeys.Unit}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                                  x:Name="UnitInput" />
+                        </Grid>
+                        <Separator Margin="{DynamicResource SkyGapYSm}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource SkySpaceSm}">
+                            <input:LabeledTextBox Label="{i18n:Translate {x:Static models:LocationsKeys.Latitude}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                                  x:Name="LatitudeInput" LostFocus="OnCoordinateLostFocus" />
+                            <input:LabeledTextBox Grid.Column="1" Label="{i18n:Translate {x:Static models:LocationsKeys.Longitude}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                                  x:Name="LongitudeInput" LostFocus="OnCoordinateLostFocus" />
+                        </Grid>
+                    </StackPanel>
+                    <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="{DynamicResource SkySpaceXs}"
+                          Height="{Binding #LocationInputs.Bounds.Height}">
+                        <TextBlock Classes="caption" Text="{i18n:Translate {x:Static models:LocationsKeys.PinHelp}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
+                        <Border x:Name="MapFrame" Grid.Row="1" ClipToBounds="True"
+                                CornerRadius="{DynamicResource SkyCornerRadiusSmall}"
+                                BorderBrush="{DynamicResource ThemeBorderMidBrush}" BorderThickness="1"
+                                Background="{DynamicResource ThemeBackgroundBrush}">
+                            <Grid>
+                                <mapsui:MapControl x:Name="LocationMap" Cursor="Cross" />
+                                <Canvas x:Name="MapCanvas" IsHitTestVisible="False">
+                                    <Canvas x:Name="MapMarker" Width="34" Height="44" IsHitTestVisible="False">
+                                        <Path Data="M 17,42 C 14,37 2,26 2,17 A 15,15 0 0 1 32,17 C 32,26 20,37 17,42 Z"
+                                              Stroke="{DynamicResource ThemeBackgroundBrush}" StrokeThickness="4"
+                                              Fill="{DynamicResource ThemeAccentBrush}" />
+                                        <Path Data="M 17,42 C 14,37 2,26 2,17 A 15,15 0 0 1 32,17 C 32,26 20,37 17,42 Z"
+                                              Stroke="{DynamicResource ThemeForegroundBrush}" StrokeThickness="1.5" />
+                                        <Ellipse Canvas.Left="11" Canvas.Top="11" Width="12" Height="12"
+                                                 Fill="{DynamicResource ThemeForegroundBrush}" />
+                                    </Canvas>
+                                </Canvas>
+                                <Border x:Name="OsmAttributionBadge" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                        Background="{DynamicResource ThemeBackgroundBrush}"
+                                        Padding="{DynamicResource SkyGapXXs}" IsVisible="False">
+                                    <HyperlinkButton x:Name="OsmAttribution" HorizontalAlignment="Right" Padding="0"
+                                                     FontSize="{DynamicResource SkyFontCaption}"
+                                                     NavigateUri="https://www.openstreetmap.org/copyright"
+                                                     Content="{i18n:Translate {x:Static models:LocationsKeys.OsmAttribution}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <TextBlock x:Name="MapStatus" Grid.Row="1" Grid.Column="1" Classes="caption" TextWrapping="Wrap"
+                               IsVisible="{Binding #MapStatus.Text, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SkySpaceSm}">
+            <TextBlock x:Name="EditorError" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SkySpaceSm}">
+                <Button Classes="text-action" IsDefault="True" Click="OnSaveClicked" Content="{i18n:Translate core.common.save}" />
+                <Button Classes="text-action" IsCancel="True" Click="OnCancelClicked" Content="{i18n:Translate core.common.cancel}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

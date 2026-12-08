@@ -1,0 +1,57 @@
+dialog:
+  location_editor:
+    new_title: New location
+    edit_title: Edit location
+    name: Location name
+    geographic: Geographic location
+    address: Address (optional)
+    country: Country
+    city: City or town
+    floor: Floor
+    unit: Unit or room
+    latitude: Latitude
+    longitude: Longitude
+    pin_help: Click or drag on the map to place the pin.
+    lookup_help: The street address, city and country are sent to Photon to find the location.
+    osm_attribution: "© OpenStreetMap contributors"
+  delete_location:
+    title: Delete location
+    confirm: Delete location “{0}”?
+    confirm_in_use: Location “{0}” is assigned to {1} item(s). Delete it and clear those assignments?
+window:
+  locations:
+    title: Locations
+    hint: Locations are stored in the catalog. An entry without its own location inherits the location of its parent.
+    usage_count: "{0} item(s)"
+    add:
+      tooltip: Add location
+    edit:
+      tooltip: Edit location
+    delete:
+      tooltip: Delete location
+column:
+  catalog:
+    location: Location
+  locations:
+    name: Location name
+    usage: Usage
+message:
+  location_editor:
+    latitude_invalid: Use −90 to 90.
+    longitude_invalid: Use −180 to 180.
+    map_unavailable: The map preview is unavailable. You can still save the location.
+    street_map_unavailable: Street map unavailable. The world map is still available.
+    search_no_matches: No exact match for this street address. Try the full street name, or drag the pin onto the building.
+    search_street_only: The street was found, but not the house number. Drag the pin onto the building.
+    search_offline: You’re offline. Address lookup is unavailable.
+    search_unavailable: Address lookup failed. Check your connection, or drag the pin onto the building.
+  location:
+    name_required: Enter a location name.
+    name_duplicate: Another location already uses the name "{0}".
+    not_found: The selected location no longer exists.
+    catalog_unavailable: Open a catalog before managing locations.
+    save_failed: Could not save the location changes.
+    created: Location "{0}" created.
+    updated: Location “{0}” updated.
+    deleted: Location "{0}" deleted.
+    deleted_in_use: Location "{0}" deleted; assignments for {1} item(s) were cleared.

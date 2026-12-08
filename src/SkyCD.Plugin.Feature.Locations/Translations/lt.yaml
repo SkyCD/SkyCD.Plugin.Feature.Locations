@@ -1,0 +1,57 @@
+dialog:
+  location_editor:
+    new_title: Nauja vieta
+    edit_title: Redaguoti vietą
+    name: Vietos pavadinimas
+    geographic: Geografinė vieta
+    address: Adresas (nebūtinas)
+    country: Šalis
+    city: Miestas ar miestelis
+    floor: Aukštas
+    unit: Patalpa ar kambarys
+    latitude: Platuma
+    longitude: Ilguma
+    pin_help: Spustelėkite žemėlapį arba vilkite žymeklį.
+    lookup_help: Vietai nustatyti gatvės adresas, miestas ir šalis perduodami „Photon“ paslaugai.
+    osm_attribution: "© „OpenStreetMap“ bendraautoriai"
+  delete_location:
+    title: Pašalinti vietą
+    confirm: Pašalinti vietą „{0}“?
+    confirm_in_use: Vieta „{0}“ priskirta {1} elementams. Pašalinti ją ir išvalyti priskyrimus?
+window:
+  locations:
+    title: Vietos
+    hint: Vietos saugomos kataloge. Elementas be savo vietos paveldi tėvinio elemento vietą.
+    usage_count: "Elementų: {0}"
+    add:
+      tooltip: Pridėti vietą
+    edit:
+      tooltip: Redaguoti vietą
+    delete:
+      tooltip: Pašalinti vietą
+column:
+  catalog:
+    location: Vieta
+  locations:
+    name: Vietos pavadinimas
+    usage: Naudojimas
+message:
+  location_editor:
+    latitude_invalid: Nuo −90 iki 90.
+    longitude_invalid: Nuo −180 iki 180.
+    map_unavailable: Žemėlapio peržiūra negalima. Vietą vis tiek galite išsaugoti.
+    street_map_unavailable: Gatvių žemėlapis nepasiekiamas. Galite naudoti pasaulio žemėlapį.
+    search_no_matches: Šis gatvės adresas tiksliai nesutampa. Bandykite visą gatvės pavadinimą arba vilkite žymeklį ant pastato.
+    search_street_only: Rasta gatvė, bet ne namo numeris. Vilkite žymeklį ant pastato.
+    search_offline: Nėra interneto ryšio. Adreso paieška negalima.
+    search_unavailable: Nepavyko sužinoti adreso. Patikrinkite ryšį arba vilkite žymeklį ant pastato.
+  location:
+    name_required: Įveskite vietos pavadinimą.
+    name_duplicate: Kita vieta jau naudoja pavadinimą „{0}“.
+    not_found: Pasirinktos vietos kataloge jau nėra.
+    catalog_unavailable: Prieš tvarkydami vietas atverkite katalogą.
+    save_failed: Nepavyko išsaugoti vietų pakeitimų.
+    created: Vieta „{0}“ sukurta.
+    updated: Vieta „{0}“ atnaujinta.
+    deleted: Vieta „{0}“ pašalinta.
+    deleted_in_use: Vieta „{0}“ pašalinta; {1} elementų priskyrimai išvalyti.

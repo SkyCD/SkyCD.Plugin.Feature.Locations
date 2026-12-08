@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:sg="clr-namespace:SkyCD.UI.Controls.Grids;assembly=SkyCD.UI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI"
+             xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
+             xmlns:lucide="clr-namespace:IconPacks.Avalonia.Lucide;assembly=IconPacks.Avalonia.Lucide"
+             xmlns:models="clr-namespace:SkyCD.Plugin.Feature.Locations.Models"
+             xmlns:vm="clr-namespace:SkyCD.Plugin.Feature.Locations.Views"
+             x:Class="SkyCD.Plugin.Feature.Locations.Views.LocationsView"
+             x:DataType="vm:LocationsManagerViewModel">
+    <Grid RowDefinitions="Auto,*,Auto"
+          RowSpacing="{DynamicResource SkySpaceSm}">
+        <StackPanel Spacing="{DynamicResource SkySpaceXs}" IsVisible="{Binding IsCatalogOpen}">
+            <TextBlock Classes="caption"
+                       Text="{i18n:Translate {x:Static models:LocationsKeys.ManageHint}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                       TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        Spacing="{DynamicResource SkySpaceSm}">
+                <Button Classes="icon-action" Content="+"
+                        FontSize="{DynamicResource SkyFontSubtitle}"
+                        Height="28"
+                        ToolTip.Tip="{i18n:Translate {x:Static models:LocationsKeys.AddLocationTooltip}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                        AutomationProperties.Name="{i18n:Translate {x:Static models:LocationsKeys.AddLocationTooltip}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                        Command="{Binding AddLocationCommand}" />
+            </StackPanel>
+        </StackPanel>
+
+        <sg:SkyGrid IsVisible="{Binding IsCatalogOpen}" Grid.Row="1" x:Name="LocationsList"
+                    ItemsSource="{Binding Locations}"
+                    SelectedItem="{Binding SelectedLocation}"
+                    KeyDown="OnLocationsListKeyDown"
+                    DoubleTapped="OnLocationsListDoubleTapped">
+            <sg:SkyGrid.Header>
+                <Grid UseLayoutRounding="False">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="180" />
+                        <ColumnDefinition Width="{DynamicResource SkyGridActionsColumnWidth}" />
+                    </Grid.ColumnDefinitions>
+                    <Border Classes="grid-cell heading">
+                        <TextBlock Text="{i18n:Translate {x:Static models:LocationsKeys.NameColumn}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
+                    </Border>
+                    <Border Grid.Column="1" Classes="grid-cell heading">
+                        <TextBlock Text="{i18n:Translate {x:Static models:LocationsKeys.UsageColumn}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
+                    </Border>
+                    <Border Grid.Column="2" Classes="grid-cell last heading">
+                        <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.Actions}}" />
+                    </Border>
+                </Grid>
+            </sg:SkyGrid.Header>
+            <sg:SkyGrid.ItemTemplate>
+                <DataTemplate x:DataType="models:LocationRow">
+                    <Grid UseLayoutRounding="False">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="{DynamicResource SkyGridActionsColumnWidth}" />
+                        </Grid.ColumnDefinitions>
+                        <Border Classes="grid-cell">
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Grid.Column="1" Classes="grid-cell">
+                            <TextBlock Classes="caption"
+                                       Text="{Binding UsageText}"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <Border Grid.Column="2" Classes="grid-cell last editor">
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Spacing="{DynamicResource SkySpaceXs}">
+                                <Button Classes="grid-editor"
+                                        AutomationProperties.Name="{i18n:Translate {x:Static models:LocationsKeys.EditLocationTooltip}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                        ToolTip.Tip="{i18n:Translate {x:Static models:LocationsKeys.EditLocationTooltip}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                        Command="{Binding $parent[UserControl].((vm:LocationsManagerViewModel)DataContext).EditLocationCommand}"
+                                        CommandParameter="{Binding}">
+                                    <iconPacks:PackIconControl Kind="{x:Static lucide:PackIconLucideKind.Pencil}"
+                                                              Width="{DynamicResource SkyIconSize}"
+                                                              Height="{DynamicResource SkyIconSize}" />
+                                </Button>
+                                <Button Classes="grid-editor"
+                                        AutomationProperties.Name="{i18n:Translate {x:Static models:LocationsKeys.DeleteLocationTooltip}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                        ToolTip.Tip="{i18n:Translate {x:Static models:LocationsKeys.DeleteLocationTooltip}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                                        Command="{Binding $parent[UserControl].((vm:LocationsManagerViewModel)DataContext).DeleteLocationCommand}"
+                                        CommandParameter="{Binding}">
+                                    <iconPacks:PackIconControl Kind="{x:Static lucide:PackIconLucideKind.Trash2}"
+                                                              Width="{DynamicResource SkyIconSize}"
+                                                              Height="{DynamicResource SkyIconSize}" />
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </DataTemplate>
+            </sg:SkyGrid.ItemTemplate>
+        </sg:SkyGrid>
+
+        <TextBlock Grid.Row="1"
+                   Text="{i18n:Translate {x:Static models:LocationsKeys.CatalogUnavailable}, Namespace={x:Static models:LocationsKeys.Namespace}}"
+                   IsVisible="{Binding ShowCatalogUnavailable}"
+                   TextWrapping="Wrap" />
+
+        <StackPanel Grid.Row="2"
+                    Spacing="{DynamicResource SkySpaceSm}">
+            <Border IsVisible="{Binding HasError}"
+                    Classes="validation-callout" HorizontalAlignment="Stretch">
+                <TextBlock Classes="validation-message" Text="{Binding ErrorText}"
+                           TextWrapping="Wrap" />
+            </Border>
+
+        </StackPanel>
+    </Grid>
+</UserControl>

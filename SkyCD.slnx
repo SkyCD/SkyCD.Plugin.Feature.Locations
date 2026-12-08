@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SkyCD.Plugin.Feature.Locations/SkyCD.Plugin.Feature.Locations.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SkyCD.Plugin.Feature.Locations.Tests/SkyCD.Plugin.Feature.Locations.Tests.csproj" />
+    <Project Path="tests/SkyCD.Plugin.Feature.Locations.Ui.Tests/SkyCD.Plugin.Feature.Locations.Ui.Tests.csproj" />
+  </Folder>
+</Solution>
