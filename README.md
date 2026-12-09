@@ -9,7 +9,7 @@ Install **Locations** from **Options → Plugins → Browse** in SkyCD.
 ## Development
 
 Use .NET 10. Check out [SkyCD](https://github.com/SkyCD/SkyCD) at
-`14007cd9585049edb5ce8aff80c6627669354f94` under `.host/SkyCD`, or point
+`main` under `.host/SkyCD`, or point
 the MSBuild property `SkyCDHostRoot` at that checkout. Restore requires access to the
 SkyCD GitHub Packages feed.
 
