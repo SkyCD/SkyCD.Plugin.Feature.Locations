@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.SDK.Capabilities.Networking;
-using SkyCD.UI.Configuration;
 
 namespace SkyCD.Plugin.Feature.Locations.Sources;
 

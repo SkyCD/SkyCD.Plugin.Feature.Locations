@@ -10,7 +10,7 @@
              x:DataType="vm:LocationsManagerViewModel">
     <Grid RowDefinitions="Auto,*,Auto"
           RowSpacing="{DynamicResource SkySpaceSm}">
-        <StackPanel Spacing="{DynamicResource SkySpaceXs}" IsVisible="{Binding IsCatalogOpen}">
+        <StackPanel Spacing="{DynamicResource SkySpaceXs}">
             <TextBlock Classes="caption"
                        Text="{i18n:Translate {x:Static models:LocationsKeys.ManageHint}, Namespace={x:Static models:LocationsKeys.Namespace}}"
                        TextWrapping="Wrap" />
@@ -26,7 +26,7 @@
             </StackPanel>
         </StackPanel>
 
-        <sg:SkyGrid IsVisible="{Binding IsCatalogOpen}" Grid.Row="1" x:Name="LocationsList"
+        <sg:SkyGrid Grid.Row="1" x:Name="LocationsList"
                     ItemsSource="{Binding Locations}"
                     SelectedItem="{Binding SelectedLocation}"
                     KeyDown="OnLocationsListKeyDown"
@@ -35,16 +35,13 @@
                 <Grid UseLayoutRounding="False">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="180" />
+
                         <ColumnDefinition Width="{DynamicResource SkyGridActionsColumnWidth}" />
                     </Grid.ColumnDefinitions>
                     <Border Classes="grid-cell heading">
                         <TextBlock Text="{i18n:Translate {x:Static models:LocationsKeys.NameColumn}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
                     </Border>
-                    <Border Grid.Column="1" Classes="grid-cell heading">
-                        <TextBlock Text="{i18n:Translate {x:Static models:LocationsKeys.UsageColumn}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
-                    </Border>
-                    <Border Grid.Column="2" Classes="grid-cell last heading">
+                    <Border Grid.Column="1" Classes="grid-cell last heading">
                         <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.Actions}}" />
                     </Border>
                 </Grid>
@@ -54,18 +51,13 @@
                     <Grid UseLayoutRounding="False">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="180" />
+
                             <ColumnDefinition Width="{DynamicResource SkyGridActionsColumnWidth}" />
                         </Grid.ColumnDefinitions>
                         <Border Classes="grid-cell">
                             <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                         </Border>
-                        <Border Grid.Column="1" Classes="grid-cell">
-                            <TextBlock Classes="caption"
-                                       Text="{Binding UsageText}"
-                                       VerticalAlignment="Center" />
-                        </Border>
-                        <Border Grid.Column="2" Classes="grid-cell last editor">
+                        <Border Grid.Column="1" Classes="grid-cell last editor">
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
@@ -94,11 +86,6 @@
                 </DataTemplate>
             </sg:SkyGrid.ItemTemplate>
         </sg:SkyGrid>
-
-        <TextBlock Grid.Row="1"
-                   Text="{i18n:Translate {x:Static models:LocationsKeys.CatalogUnavailable}, Namespace={x:Static models:LocationsKeys.Namespace}}"
-                   IsVisible="{Binding ShowCatalogUnavailable}"
-                   TextWrapping="Wrap" />
 
         <StackPanel Grid.Row="2"
                     Spacing="{DynamicResource SkySpaceSm}">

@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using SkyCD.SDK.Capabilities;
 using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.Catalog.Locations;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.SDK.Capabilities.Networking;
@@ -14,21 +13,17 @@ using SkyCD.SDK.Localization;
 using SkyCD.SDK.Services;
 using SkyCD.Plugin.Feature.Locations.Configuration;
 using SkyCD.Plugin.Feature.Locations.Models;
+using SkyCD.Plugin.Feature.Locations.Storage;
 using SkyCD.Plugin.Feature.Locations.Views;
 using SkyCD.Plugin.Feature.Locations.Sources;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Locations;
 
-/// <summary>
-/// First-party feature plugin that owns the storage-location UI. Location documents stay in the catalog and
-/// the host keeps storage and inheritance resolution internal behind <see cref="ILocationApi"/>. Management
-/// lives in the host's Options dialog as a contributed page rather than a floating window.
-/// </summary>
-public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClient httpClient,
+/// <summary>Manages reusable location presets and displays locations projected by the active catalog.</summary>
+public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClient httpClient, IPluginDatabaseService database,
     INetworkAvailability? networkAvailability = null, ITranslationProvider? translations = null) :
-    IPluginCapability, ILocationApiConsumer, ICatalogFeaturePluginCapability,
-    IPluginConfigurationCapability, ILocalizationPluginCapability, ITranslationRegistryConsumer
+    ICatalogFeaturePluginCapability, IPluginConfigurationCapability, ILocalizationPluginCapability, ITranslationRegistryConsumer
 {
     private readonly ITranslationProvider text = translations ?? new ScopedTranslationProvider(LocationsKeys.Text);
 
@@ -38,26 +33,18 @@ public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClien
     private const string OptionsPageId = "locations";
     private const string ColumnKey = "location";
 
-    private ILocationApi? locationApi;
+    private const string LocationNameProperty = "skycd.location_name";
+    private readonly LocationStore presets = new(database.OpenCollection("location-presets"));
 
     internal Task<LocationSearchResult[]> FindAddressAsync(string address, string city, string countryCode,
         CancellationToken cancellationToken) =>
         LocationMapSource.FindAsync(httpClient, address, city, countryCode, cancellationToken);
 
     /// <inheritdoc />
-    public event EventHandler? DataChanged;
-
-    /// <inheritdoc />
-    public void InitializeLocationApi(ILocationApi api)
+    public event EventHandler? DataChanged
     {
-        ArgumentNullException.ThrowIfNull(api);
-        if (locationApi is not null)
-        {
-            locationApi.Changed -= OnLocationsChanged;
-        }
-
-        locationApi = api;
-        api.Changed += OnLocationsChanged;
+        add { }
+        remove { }
     }
 
     /// <inheritdoc />
@@ -85,10 +72,8 @@ public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClien
                 })));
         }
 
-        var api = locationApi
-            ?? throw new InvalidOperationException("The locations page requires the host location API.");
-        var draft = new LocationOptionsDraft(api);
-        var viewModel = new LocationsManagerViewModel(draft, null, dialogs);
+        var draft = new LocationOptionsDraft(presets);
+        var viewModel = new LocationsManagerViewModel(draft, dialogs);
         var view = new LocationsView
         {
             DataContext = viewModel,
@@ -115,7 +100,7 @@ public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClien
             descriptor.ConfigurationId.Equals(configurationId, StringComparison.OrdinalIgnoreCase));
 
     /// <inheritdoc />
-    public IReadOnlyList<EntryDecoration> GetEntryDecorations(IReadOnlyList<CatalogEntry> entries) => [];
+    public IReadOnlyList<EntryDecoration> GetEntryDecorations(IReadOnlyList<CatalogRecord> entries) => [];
 
     /// <inheritdoc />
     public IReadOnlyList<DetailsColumnContribution> GetDetailsColumns() =>
@@ -124,20 +109,19 @@ public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClien
             ColumnKey,
             text.Get(LocationsKeys.LocationColumn),
             56,
-            entry => locationApi?.GetEffectiveLocationName(entry.Id))
+            EffectiveLocationName)
     ];
 
     /// <inheritdoc />
     public IReadOnlyList<AdvancedSearchFieldContribution> GetAdvancedSearchFields()
     {
-        string? Value(CatalogEntry entry) => locationApi?.GetEffectiveLocationName(entry.Id);
         return
         [
             new(
                 ColumnKey,
                 text.Get(LocationsKeys.LocationColumn),
-                entry => Value(entry) is not null,
-                entry => Value(entry))
+                entry => EffectiveLocationName(entry) is not null,
+                EffectiveLocationName)
         ];
     }
 
@@ -145,7 +129,7 @@ public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClien
     public IReadOnlyList<EntryCommandContribution> GetEntryCommands() => [];
 
     /// <inheritdoc />
-    public Task<bool> ExecuteEntryCommandAsync(string commandId, CatalogEntry entry,
+    public Task<bool> ExecuteEntryCommandAsync(string commandId, CatalogRecord entry,
         CancellationToken cancellationToken = default) => Task.FromResult(false);
 
     private static readonly EmbeddedTranslationCatalog Catalogs =
@@ -158,5 +142,7 @@ public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClien
     /// <inheritdoc />
     public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
-    private void OnLocationsChanged(object? sender, EventArgs args) => DataChanged?.Invoke(this, EventArgs.Empty);
+    private static string? EffectiveLocationName(CatalogRecord entry) =>
+        entry.Properties.TryGetValue(LocationNameProperty, out var value) && value is string name &&
+        !string.IsNullOrWhiteSpace(name) ? name : null;
 }

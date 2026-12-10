@@ -1,8 +1,8 @@
 # SkyCD Locations
 
-Manage catalog storage locations from **Options → Locations**. The plugin also adds a
-location column and a location search field. It keeps the original `skycd.locations`
-identity and can read catalog data created by the bundled plugin.
+Manage reusable storage locations from **Options → Location presets**. You can apply
+a preset when adding entries to a catalog. The plugin also adds a location column and
+a location search field for entries in the active catalog.
 
 Install **Locations** from **Options → Plugins → Browse** in SkyCD.
 

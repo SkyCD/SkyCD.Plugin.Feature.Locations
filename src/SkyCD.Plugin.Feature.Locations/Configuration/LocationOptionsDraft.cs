@@ -1,129 +1,90 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using SkyCD.SDK.Capabilities.Catalog.Locations;
-using SkyCD.UI.Configuration;
+using SkyCD.Plugin.Feature.Locations.Exceptions;
+using SkyCD.Plugin.Feature.Locations.Models;
+using SkyCD.Plugin.Feature.Locations.Storage;
 
 namespace SkyCD.Plugin.Feature.Locations.Configuration;
 
-/// <summary>Keeps the Locations Options page's operations local until the host accepts them.</summary>
-internal sealed class LocationOptionsDraft(ILocationApi api) : ILocationApi, ILocationGeographyApi
+/// <summary>Keeps preset changes local until the host commits the Options page.</summary>
+internal sealed class LocationOptionsDraft
 {
-    private readonly Dictionary<string, CatalogLocationInfo> locations = api.GetLocations()
-        .ToDictionary(static location => location.Id, StringComparer.Ordinal);
-    private readonly Action<Action>? commitBatch = (api as ILocationEditBatch)?.CaptureLocationEditBatch();
-    private readonly Dictionary<string, LocationGeography?> geography = SnapshotGeography(api);
-    private readonly List<Action<Dictionary<string, string>>> edits = [];
+    private readonly LocationStore store;
+    private readonly Dictionary<string, StoredLocation> locations;
+    private readonly HashSet<string> originalIds;
+    private readonly Dictionary<string, StoredLocation?> edits = new(StringComparer.Ordinal);
 
-    public event EventHandler? Changed
+    internal LocationOptionsDraft(LocationStore store)
     {
-        add { }
-        remove { }
+        this.store = store;
+        locations = store.Read();
+        originalIds = locations.Keys.ToHashSet(StringComparer.Ordinal);
     }
 
-    public bool IsCatalogOpen { get; } = api.IsCatalogOpen;
+    internal IEnumerable<StoredLocation> GetLocations() =>
+        locations.Values.OrderBy(static location => location.Name, StringComparer.OrdinalIgnoreCase);
 
-    public IReadOnlyList<CatalogLocationInfo> GetLocations() =>
-        locations.Values.OrderBy(static location => location.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+    internal LocationGeography? GetGeography(string locationId) => locations.GetValueOrDefault(locationId)?.Geography;
 
-    public CatalogLocationInfo CreateLocation(string name)
+    internal StoredLocation SaveLocation(string? locationId, string name, LocationGeography? geography)
     {
-        name = ValidateName(name);
-        var id = $"draft:{Guid.NewGuid():N}";
-        var location = new CatalogLocationInfo(id, name, 0);
-        locations.Add(id, location);
-        edits.Add(ids => ids.Add(id, api.CreateLocation(name).Id));
+        name = name.Trim();
+        if (name.Length == 0)
+        {
+            throw new LocationApiNameRequiredException();
+        }
+
+        if (locations.Values.Any(location => location.Id != locationId &&
+            string.Equals(location.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new LocationApiDuplicateNameException(name);
+        }
+
+        if (locationId is not null && !locations.ContainsKey(locationId))
+        {
+            throw new LocationApiNotFoundException(locationId);
+        }
+
+        if (geography is not null && (geography.Latitude.HasValue || geography.Longitude.HasValue) &&
+            !LocationGeography.HasValidCoordinates(geography.Latitude, geography.Longitude))
+        {
+            throw new LocationApiCoordinatesException();
+        }
+
+        var location = new StoredLocation(locationId ?? Guid.NewGuid().ToString("N"), name, geography);
+        locations[location.Id] = location;
+        edits[location.Id] = location;
         return location;
     }
 
-    public void RenameLocation(string locationId, string newName)
+    internal void DeleteLocation(string locationId)
     {
-        var previous = GetLocation(locationId);
-        newName = ValidateName(newName, locationId);
-        locations[locationId] = new CatalogLocationInfo(locationId, newName, previous.UsageCount);
-        edits.Add(ids => api.RenameLocation(ids.GetValueOrDefault(locationId, locationId), newName));
+        if (!locations.Remove(locationId))
+        {
+            throw new LocationApiNotFoundException(locationId);
+        }
+
+        if (originalIds.Contains(locationId))
+        {
+            edits[locationId] = null;
+        }
+        else
+        {
+            edits.Remove(locationId);
+        }
     }
 
-    public void DeleteLocation(string locationId)
+    internal void Apply()
     {
-        _ = GetLocation(locationId);
-        locations.Remove(locationId);
-        geography.Remove(locationId);
-        edits.Add(ids => api.DeleteLocation(ids.GetValueOrDefault(locationId, locationId)));
-    }
-
-    public void MergeLocations(string sourceLocationId, string targetLocationId)
-    {
-        if (sourceLocationId == targetLocationId) return;
-        var source = GetLocation(sourceLocationId);
-        var target = GetLocation(targetLocationId);
-        locations.Remove(sourceLocationId);
-        geography.Remove(sourceLocationId);
-        locations[targetLocationId] = new CatalogLocationInfo(target.Id, target.Name,
-            source.UsageCount + target.UsageCount);
-        edits.Add(ids => api.MergeLocations(ids.GetValueOrDefault(sourceLocationId, sourceLocationId),
-            ids.GetValueOrDefault(targetLocationId, targetLocationId)));
-    }
-
-    public string? GetEffectiveLocationName(string entryId) => api.GetEffectiveLocationName(entryId);
-
-    public void SetEntryLocation(string entryId, string? locationId) =>
-        throw new NotSupportedException();
-
-    public LocationGeography? GetGeography(string locationId) => geography.GetValueOrDefault(locationId);
-
-    public void SetGeography(string locationId, LocationGeography? details)
-    {
-        _ = GetLocation(locationId);
-        if (GetGeography(locationId) == details)
+        if (edits.Count == 0)
         {
             return;
         }
 
-        if (api is not ILocationGeographyApi geographicApi)
-        {
-            throw new LocationApiCatalogUnavailableException();
-        }
-
-        geography[locationId] = details;
-        edits.Add(ids => geographicApi.SetGeography(ids.GetValueOrDefault(locationId, locationId), details));
-    }
-
-    private static Dictionary<string, LocationGeography?> SnapshotGeography(ILocationApi api) =>
-        api is ILocationGeographyApi geographicApi
-            ? api.GetLocations().ToDictionary(location => location.Id,
-                location => geographicApi.GetGeography(location.Id), StringComparer.Ordinal)
-            : new(StringComparer.Ordinal);
-
-    public void Apply()
-    {
-        if (edits.Count == 0) return;
-        if (commitBatch is null) throw new LocationApiCatalogUnavailableException();
-
-        commitBatch(() =>
-        {
-            var ids = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var edit in edits)
-            {
-                edit(ids);
-            }
-        });
+        store.Apply(edits, originalIds);
+        originalIds.Clear();
+        originalIds.UnionWith(locations.Keys);
         edits.Clear();
-    }
-
-    private CatalogLocationInfo GetLocation(string id) =>
-        locations.TryGetValue(id, out var location) ? location : throw new LocationApiNotFoundException(id);
-
-    private string ValidateName(string name, string? id = null)
-    {
-        var trimmed = name.Trim();
-        if (trimmed.Length == 0) throw new LocationApiNameRequiredException();
-        if (locations.Values.Any(location => location.Id != id &&
-            string.Equals(location.Name, trimmed, StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new LocationApiDuplicateNameException(trimmed);
-        }
-
-        return trimmed;
     }
 }

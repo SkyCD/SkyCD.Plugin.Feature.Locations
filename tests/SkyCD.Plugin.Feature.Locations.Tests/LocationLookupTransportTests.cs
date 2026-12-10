@@ -8,9 +8,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Sources;
-using SkyCD.Plugin.Runtime.Factories;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.TestSupport;
 using Xunit;
 
 namespace SkyCD.Plugin.Feature.Locations.Tests;
@@ -153,21 +153,18 @@ public sealed class LocationLookupTransportTests
     }
 
     [Fact]
-    public async Task CancelsPromptlyWhileTheHostClientWaitsForConnectivity()
+    public async Task CancelsPromptlyWhileTheInjectedClientIsWaiting()
     {
-        var network = new OfflineNetwork();
-        var factory = new DiscoveredPluginFactory(networkAvailability: network, hostVersion: new Version(3, 0));
-        var plugin = Assert.Single(factory.BuildFromAssembly(typeof(LocationsPlugin).Assembly)
-            .Capabilities.OfType<LocationsPlugin>());
+        var client = new WaitingClient();
+        var plugin = new LocationsPlugin(TestHostDialogService.Instance, client, new TestLocationDatabase());
         using var cancellation = new CancellationTokenSource();
         var lookup = plugin.FindAddressAsync(Street, City, Country, cancellation.Token);
 
-        Assert.True(network.IsWaiting);
+        Assert.True((await client.Started.Task.WaitAsync(TimeSpan.FromSeconds(2))).CanBeCanceled);
         Assert.False(lookup.IsCompleted);
         await cancellation.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => lookup.WaitAsync(TimeSpan.FromSeconds(2)));
-        Assert.False(network.IsWaiting);
     }
 
     /// <summary>
@@ -220,17 +217,19 @@ public sealed class LocationLookupTransportTests
             Task.FromException<HttpResponseMessage>(failure);
     }
 
-    private sealed class OfflineNetwork : INetworkAvailability
+    private sealed class WaitingClient : IHttpClient
     {
-        private EventHandler? changedState;
+        private readonly TaskCompletionSource<HttpResponseMessage> response =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public bool IsOnline => false;
-        public bool IsWaiting => changedState is not null;
+        internal TaskCompletionSource<CancellationToken> Started { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public event EventHandler? ChangedState
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
+            TimeSpan minimumRequestInterval = default)
         {
-            add => changedState += value;
-            remove => changedState -= value;
+            Started.SetResult(cancellationToken);
+            return response.Task.WaitAsync(cancellationToken);
         }
     }
 }

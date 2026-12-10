@@ -1,3 +1,5 @@
+using SkyCD.Plugin.Feature.Locations.Configuration;
+using SkyCD.Plugin.Feature.Locations.Storage;
 using Avalonia.Controls.Primitives;
 using System;
 using System.Globalization;
@@ -15,16 +17,10 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Mapsui.Extensions;
 using SkyCD.UI.Controls.Inputs;
-using SkyCD.Couchbase;
-using SkyCD.Documents;
-using SkyCD.Documents.Repository;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Views;
-using SkyCD.Presentation.Catalog;
 using SkyCD.SDK.Services;
-using SkyCD.TestSupport;
-using SkyCD.UI.Configuration;
 using SkyCD.UI.Localization;
 using Xunit;
 
@@ -38,19 +34,16 @@ public sealed class LocationsEditorFocusTests
     [InlineData(2.0)]
     public void AddFocusesTheModalAndEscapeDiscardsChanges(double scaling)
     {
-        using var sandbox = new TestWorkspace();
-        using var database = new DatabaseManager();
-        database.Connect("default", sandbox.Root);
-        var repositories = new RepositoryManager(database);
-        var state = new OpenCatalogState();
-        state.Attach(Assert.IsType<CatalogDocumentRepository>(repositories.For<CatalogDocument>()));
-        using var api = new LocationApiAdapter(state);
+        var database = new TestLocationDatabase();
+        var store = new LocationStore(database.OpenCollection("location-presets"));
+        var initial = new LocationOptionsDraft(store);
         for (var index = 0; index < 30; index++)
         {
-            api.CreateLocation($"Shelf {index}");
+            initial.SaveLocation(null, $"Shelf {index}", null);
         }
 
-        var vm = new LocationsManagerViewModel(api);
+        initial.Apply();
+        var vm = new LocationsManagerViewModel(new LocationOptionsDraft(store));
         var view = new LocationsView { DataContext = vm };
         var window = new Window { Width = 600, Height = 300, Content = view };
         window.Show();
@@ -76,7 +69,7 @@ public sealed class LocationsEditorFocusTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Empty(window.OwnedWindows);
-            Assert.Equal(30, api.GetLocations().Count);
+            Assert.Equal(30, store.Read().Count);
             Assert.Same(add, window.FocusManager?.GetFocusedElement());
         }
         finally
