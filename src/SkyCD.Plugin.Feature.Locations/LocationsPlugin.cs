@@ -21,20 +21,33 @@ using SkyCD.UI.Localization;
 namespace SkyCD.Plugin.Feature.Locations;
 
 /// <summary>Manages reusable location presets and displays locations projected by the active catalog.</summary>
-public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClient httpClient, IPluginDatabaseService database,
-    INetworkAvailability? networkAvailability = null, ITranslationProvider? translations = null) :
-    ICatalogFeaturePluginCapability, IPluginConfigurationCapability, ITranslationRegistryConsumer
+public sealed class LocationsPlugin :
+    ICatalogFeaturePluginCapability, IPluginConfigurationCapability
 {
-    private readonly ITranslationProvider text = translations ?? new ScopedTranslationProvider(LocationsKeys.Text);
+    private readonly ITranslationProvider text;
+    private readonly IHostDialogService dialogs;
+    private readonly IHttpClient httpClient;
+    private readonly INetworkAvailability? networkAvailability;
+    private readonly LocationStore presets;
 
-    private readonly IHostDialogService dialogs =
-        dialogService ?? throw new ArgumentNullException(nameof(dialogService));
+    public LocationsPlugin(IHostDialogService dialogService, IHttpClient httpClient, IPluginDatabaseService database,
+    INetworkAvailability? networkAvailability = null, ITranslationProvider? translations = null,
+        ITranslationRegistry? registry = null)
+    {
+        text = translations ?? new ScopedTranslationProvider(LocationsKeys.Text);
+        dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
+        this.httpClient = httpClient;
+        this.networkAvailability = networkAvailability;
+        presets = new LocationStore(database.OpenCollection("location-presets"));
+        registry?.RegisterCatalog(Catalogs);
+    }
+
+
 
     private const string OptionsPageId = "locations";
     private const string ColumnKey = "location";
 
     private const string LocationNameProperty = "skycd.location_name";
-    private readonly LocationStore presets = new(database.OpenCollection("location-presets"));
 
     internal Task<LocationSearchResult[]> FindAddressAsync(string address, string city, string countryCode,
         CancellationToken cancellationToken) =>
@@ -134,10 +147,6 @@ public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClien
 
     private static readonly EmbeddedTranslationCatalog Catalogs =
         new(typeof(LocationsPlugin).Assembly, "SkyCD.Plugin.Feature.Locations.Translations.");
-
-    /// <inheritdoc />
-    public void InitializeTranslationRegistry(ITranslationRegistry registry) =>
-        registry.RegisterCatalog(Catalogs);
 
     private static string? EffectiveLocationName(CatalogRecord entry) =>
         entry.Properties.TryGetValue(LocationNameProperty, out var value) && value is string name &&

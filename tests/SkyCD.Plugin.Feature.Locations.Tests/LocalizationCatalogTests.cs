@@ -70,9 +70,8 @@ public sealed class LocalizationCatalogTests
 
     private static EmbeddedTranslationCatalog RegisteredCatalog()
     {
-        var plugin = new LocationsPlugin(TestHostDialogService.Instance, UnusedHttpClient.Instance, new TestLocationDatabase());
         var registry = new RecordingRegistry();
-        plugin.InitializeTranslationRegistry(registry);
+        _ = new LocationsPlugin(TestHostDialogService.Instance, UnusedHttpClient.Instance, new TestLocationDatabase(), registry: registry);
         return Assert.IsType<EmbeddedTranslationCatalog>(registry.Registered);
     }
 
