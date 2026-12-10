@@ -41,13 +41,10 @@ public static class LocationsKeys
 
     public const string DeleteLocationTitle = "dialog.delete_location.title";
     public const string DeleteLocationConfirm = "dialog.delete_location.confirm";
-    public const string DeleteLocationInUseConfirm = "dialog.delete_location.confirm_in_use";
 
     public const string Locations = "window.locations.title";
     public const string ManageHint = "window.locations.hint";
     public const string NameColumn = "column.locations.name";
-    public const string UsageColumn = "column.locations.usage";
-    public const string UsageCount = "window.locations.usage_count";
     public const string AddLocationTooltip = "window.locations.add.tooltip";
     public const string EditLocationTooltip = "window.locations.edit.tooltip";
     public const string DeleteLocationTooltip = "window.locations.delete.tooltip";
@@ -57,10 +54,8 @@ public static class LocationsKeys
     public const string LocationNameRequired = "message.location.name_required";
     public const string LocationNameDuplicate = "message.location.name_duplicate";
     public const string LocationNotFound = "message.location.not_found";
-    public const string CatalogUnavailable = "message.location.catalog_unavailable";
     public const string LocationSaveFailed = "message.location.save_failed";
     public const string LocationCreated = "message.location.created";
     public const string LocationUpdated = "message.location.updated";
     public const string LocationDeleted = "message.location.deleted";
-    public const string LocationDeletedInUse = "message.location.deleted_in_use";
 }

@@ -17,12 +17,10 @@ dialog:
   delete_location:
     title: Delete location
     confirm: Delete location “{0}”?
-    confirm_in_use: Location “{0}” is assigned to {1} item(s). Delete it and clear those assignments?
 window:
   locations:
-    title: Locations
-    hint: Locations are stored in the catalog. An entry without its own location inherits the location of its parent.
-    usage_count: "{0} item(s)"
+    title: Location presets
+    hint: Save frequently used locations to reuse when adding entries to a catalog.
     add:
       tooltip: Add location
     edit:
@@ -34,7 +32,6 @@ column:
     location: Location
   locations:
     name: Location name
-    usage: Usage
 message:
   location_editor:
     latitude_invalid: Use −90 to 90.
@@ -49,9 +46,7 @@ message:
     name_required: Enter a location name.
     name_duplicate: Another location already uses the name "{0}".
     not_found: The selected location no longer exists.
-    catalog_unavailable: Open a catalog before managing locations.
     save_failed: Could not save the location changes.
     created: Location "{0}" created.
     updated: Location “{0}” updated.
     deleted: Location "{0}" deleted.
-    deleted_in_use: Location "{0}" deleted; assignments for {1} item(s) were cleared.

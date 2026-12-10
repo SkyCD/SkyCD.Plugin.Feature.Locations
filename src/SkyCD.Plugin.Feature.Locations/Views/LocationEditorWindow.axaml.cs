@@ -22,7 +22,6 @@ using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Sources;
 using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Services;
-using SkyCD.UI.Configuration;
 using SkyCD.UI.Controls.Inputs;
 using SkyCD.UI.Localization;
 

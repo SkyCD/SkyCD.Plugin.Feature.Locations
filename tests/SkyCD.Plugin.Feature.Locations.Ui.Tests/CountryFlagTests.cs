@@ -1,3 +1,4 @@
+using SkyCD.Plugin.Feature.Locations.Models;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -9,7 +10,6 @@ using Avalonia.VisualTree;
 using Flags.Icons;
 using Flags.Icons.Avalonia;
 using SkyCD.Plugin.Feature.Locations.Views;
-using SkyCD.UI.Configuration;
 using Xunit;
 
 namespace SkyCD.Plugin.Feature.Locations.Ui.Tests;

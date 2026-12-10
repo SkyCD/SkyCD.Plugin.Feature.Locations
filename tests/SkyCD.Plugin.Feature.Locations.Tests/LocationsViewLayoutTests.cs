@@ -60,7 +60,7 @@ public sealed class LocationsViewLayoutTests
     }
 
     [Fact]
-    public void LocationsView_UsesSharedGridCellsForNamesUsageAndActions()
+    public void LocationsView_UsesSharedGridCellsForNamesAndActions()
     {
         var document = XDocument.Parse(ReadView());
         XNamespace grids = "clr-namespace:SkyCD.UI.Controls.Grids;assembly=SkyCD.UI";
@@ -71,19 +71,15 @@ public sealed class LocationsViewLayoutTests
             .Descendants(Avalonia + "TextBlock")
             .Select(text => (string?)text.Attribute("Text"));
         Assert.Contains(headers, text => text?.Contains("LocationsKeys.NameColumn", StringComparison.Ordinal) == true);
-        Assert.Contains(headers, text => text?.Contains("LocationsKeys.UsageColumn", StringComparison.Ordinal) == true);
         Assert.Contains(headers, text => text?.Contains("i18n:UiKeys.Actions", StringComparison.Ordinal) == true);
 
         var cells = Assert.Single(table.Descendants(Avalonia + "DataTemplate"))
             .Descendants(Avalonia + "Border").ToArray();
-        Assert.Equal(3, cells.Length);
+        Assert.Equal(2, cells.Length);
         Assert.Equal("grid-cell", (string?)cells[0].Attribute("Classes"));
         Assert.Single(cells[0].Elements(Avalonia + "TextBlock"),
             text => (string?)text.Attribute("Text") == "{Binding Name}");
-        Assert.Equal("grid-cell", (string?)cells[1].Attribute("Classes"));
-        Assert.Single(cells[1].Elements(Avalonia + "TextBlock"),
-            text => (string?)text.Attribute("Text") == "{Binding UsageText}");
-        Assert.Equal("grid-cell last editor", (string?)cells[2].Attribute("Classes"));
+        Assert.Equal("grid-cell last editor", (string?)cells[1].Attribute("Classes"));
         Assert.Contains(table.Descendants(Avalonia + "ColumnDefinition"),
             column => (string?)column.Attribute("Width") == "{DynamicResource SkyGridActionsColumnWidth}");
     }

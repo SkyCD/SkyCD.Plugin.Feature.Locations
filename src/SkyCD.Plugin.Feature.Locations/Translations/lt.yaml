@@ -17,12 +17,10 @@ dialog:
   delete_location:
     title: Pašalinti vietą
     confirm: Pašalinti vietą „{0}“?
-    confirm_in_use: Vieta „{0}“ priskirta {1} elementams. Pašalinti ją ir išvalyti priskyrimus?
 window:
   locations:
-    title: Vietos
-    hint: Vietos saugomos kataloge. Elementas be savo vietos paveldi tėvinio elemento vietą.
-    usage_count: "Elementų: {0}"
+    title: Vietų šablonai
+    hint: Išsaugokite dažnai naudojamas vietas, kad galėtumėte jas pasirinkti pridėdami elementus į katalogą.
     add:
       tooltip: Pridėti vietą
     edit:
@@ -34,7 +32,6 @@ column:
     location: Vieta
   locations:
     name: Vietos pavadinimas
-    usage: Naudojimas
 message:
   location_editor:
     latitude_invalid: Nuo −90 iki 90.
@@ -49,9 +46,7 @@ message:
     name_required: Įveskite vietos pavadinimą.
     name_duplicate: Kita vieta jau naudoja pavadinimą „{0}“.
     not_found: Pasirinktos vietos kataloge jau nėra.
-    catalog_unavailable: Prieš tvarkydami vietas atverkite katalogą.
     save_failed: Nepavyko išsaugoti vietų pakeitimų.
     created: Vieta „{0}“ sukurta.
     updated: Vieta „{0}“ atnaujinta.
     deleted: Vieta „{0}“ pašalinta.
-    deleted_in_use: Vieta „{0}“ pašalinta; {1} elementų priskyrimai išvalyti.
