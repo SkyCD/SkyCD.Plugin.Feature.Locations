@@ -41,12 +41,21 @@ message:
     search_no_matches: Šis gatvės adresas tiksliai nesutampa. Bandykite visą gatvės pavadinimą arba vilkite žymeklį ant pastato.
     search_street_only: Rasta gatvė, bet ne namo numeris. Vilkite žymeklį ant pastato.
     search_offline: Nėra interneto ryšio. Adreso paieška negalima.
-    search_unavailable: Nepavyko sužinoti adreso. Patikrinkite ryšį arba vilkite žymeklį ant pastato.
   location:
     name_required: Įveskite vietos pavadinimą.
-    name_duplicate: Kita vieta jau naudoja pavadinimą „{0}“.
-    not_found: Pasirinktos vietos kataloge jau nėra.
     save_failed: Nepavyko išsaugoti vietų pakeitimų.
     created: Vieta „{0}“ sukurta.
     updated: Vieta „{0}“ atnaujinta.
     deleted: Vieta „{0}“ pašalinta.
+
+exceptions:
+  sky_cd:
+    plugin:
+      feature:
+        locations:
+          exceptions:
+            location_api_coordinates_exception: "Vietai reikia nurodyti tinkamą platumą ir ilgumą."
+            location_api_duplicate_name_exception: "Vieta pavadinimu „{0}“ jau yra."
+            location_api_name_required_exception: "Reikia nurodyti vietos pavadinimą."
+            location_api_not_found_exception: "Vietos nebėra."
+            location_lookup_unavailable_exception: "Nepavyko sužinoti adreso. Patikrinkite ryšį arba vilkite žymeklį ant pastato."

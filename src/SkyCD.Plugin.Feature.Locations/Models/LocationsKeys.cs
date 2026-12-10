@@ -37,7 +37,7 @@ public static class LocationsKeys
     public const string SearchNoMatches = "message.location_editor.search_no_matches";
     public const string SearchStreetOnly = "message.location_editor.search_street_only";
     public const string SearchOffline = "message.location_editor.search_offline";
-    public const string SearchUnavailable = "message.location_editor.search_unavailable";
+    public const string SearchUnavailable = "exceptions.sky_cd.plugin.feature.locations.exceptions.location_lookup_unavailable_exception";
 
     public const string DeleteLocationTitle = "dialog.delete_location.title";
     public const string DeleteLocationConfirm = "dialog.delete_location.confirm";
@@ -51,9 +51,12 @@ public static class LocationsKeys
 
     public const string LocationColumn = "column.catalog.location";
 
+    public const string CoordinatesException = "exceptions.sky_cd.plugin.feature.locations.exceptions.location_api_coordinates_exception";
+    public const string DuplicateNameException = "exceptions.sky_cd.plugin.feature.locations.exceptions.location_api_duplicate_name_exception";
+    public const string NameRequiredException = "exceptions.sky_cd.plugin.feature.locations.exceptions.location_api_name_required_exception";
+    public const string NotFoundException = "exceptions.sky_cd.plugin.feature.locations.exceptions.location_api_not_found_exception";
+
     public const string LocationNameRequired = "message.location.name_required";
-    public const string LocationNameDuplicate = "message.location.name_duplicate";
-    public const string LocationNotFound = "message.location.not_found";
     public const string LocationSaveFailed = "message.location.save_failed";
     public const string LocationCreated = "message.location.created";
     public const string LocationUpdated = "message.location.updated";

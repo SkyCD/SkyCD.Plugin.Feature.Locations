@@ -149,13 +149,19 @@ public sealed partial class LocationsManagerViewModel : ObservableObject
         DeleteLocationCommand.NotifyCanExecuteChanged();
     }
 
-    private static string Describe(LocationApiException exception) => exception switch
+    private static string Describe(LocationApiException exception)
     {
-        LocationApiNameRequiredException => LocationsKeys.Text.Get(LocationsKeys.LocationNameRequired),
-        LocationApiDuplicateNameException duplicate =>
-            LocationsKeys.Text.Format(LocationsKeys.LocationNameDuplicate, duplicate.Name),
-        LocationApiNotFoundException =>
-            LocationsKeys.Text.Get(LocationsKeys.LocationNotFound),
-        _ => exception.Message
-    };
+        var translated = exception switch
+        {
+            LocationApiNameRequiredException => LocationsKeys.Text.Get(LocationsKeys.NameRequiredException),
+            LocationApiDuplicateNameException duplicate =>
+                LocationsKeys.Text.Format(LocationsKeys.DuplicateNameException, duplicate.Name),
+            LocationApiNotFoundException => LocationsKeys.Text.Get(LocationsKeys.NotFoundException),
+            LocationApiCoordinatesException => LocationsKeys.Text.Get(LocationsKeys.CoordinatesException),
+            _ => null
+        };
+        return translated is null || translated.StartsWith("exceptions.", StringComparison.Ordinal)
+            ? exception.Message
+            : translated;
+    }
 }

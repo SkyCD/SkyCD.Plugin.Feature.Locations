@@ -41,12 +41,21 @@ message:
     search_no_matches: No exact match for this street address. Try the full street name, or drag the pin onto the building.
     search_street_only: The street was found, but not the house number. Drag the pin onto the building.
     search_offline: You’re offline. Address lookup is unavailable.
-    search_unavailable: Address lookup failed. Check your connection, or drag the pin onto the building.
   location:
     name_required: Enter a location name.
-    name_duplicate: Another location already uses the name "{0}".
-    not_found: The selected location no longer exists.
     save_failed: Could not save the location changes.
     created: Location "{0}" created.
     updated: Location “{0}” updated.
     deleted: Location "{0}" deleted.
+
+exceptions:
+  sky_cd:
+    plugin:
+      feature:
+        locations:
+          exceptions:
+            location_api_coordinates_exception: "The location must have a valid latitude and longitude."
+            location_api_duplicate_name_exception: "A location named '{0}' already exists."
+            location_api_name_required_exception: "A location name is required."
+            location_api_not_found_exception: "The location no longer exists."
+            location_lookup_unavailable_exception: "Address lookup failed. Check your connection, or drag the pin onto the building."
