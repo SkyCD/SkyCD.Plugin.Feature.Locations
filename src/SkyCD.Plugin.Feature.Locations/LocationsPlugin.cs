@@ -23,7 +23,7 @@ namespace SkyCD.Plugin.Feature.Locations;
 /// <summary>Manages reusable location presets and displays locations projected by the active catalog.</summary>
 public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClient httpClient, IPluginDatabaseService database,
     INetworkAvailability? networkAvailability = null, ITranslationProvider? translations = null) :
-    ICatalogFeaturePluginCapability, IPluginConfigurationCapability, ILocalizationPluginCapability, ITranslationRegistryConsumer
+    ICatalogFeaturePluginCapability, IPluginConfigurationCapability, ITranslationRegistryConsumer
 {
     private readonly ITranslationProvider text = translations ?? new ScopedTranslationProvider(LocationsKeys.Text);
 
@@ -138,9 +138,6 @@ public sealed class LocationsPlugin(IHostDialogService dialogService, IHttpClien
     /// <inheritdoc />
     public void InitializeTranslationRegistry(ITranslationRegistry registry) =>
         registry.RegisterCatalog(Catalogs);
-
-    /// <inheritdoc />
-    public IReadOnlyDictionary<string, string> GetTranslations() => Catalogs.GetTranslations();
 
     private static string? EffectiveLocationName(CatalogRecord entry) =>
         entry.Properties.TryGetValue(LocationNameProperty, out var value) && value is string name &&

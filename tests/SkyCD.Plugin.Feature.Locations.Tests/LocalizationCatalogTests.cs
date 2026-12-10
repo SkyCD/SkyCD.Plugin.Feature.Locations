@@ -41,17 +41,6 @@ public sealed class LocalizationCatalogTests
     }
 
     [Fact]
-    public void TranslationsMatchTheEmbeddedCatalogs()
-    {
-        var catalogs = RegisteredCatalog();
-        var translations = new LocationsPlugin(TestHostDialogService.Instance, UnusedHttpClient.Instance, new TestLocationDatabase()).GetTranslations();
-
-        Assert.Equivalent(new[] { "en", "lt" }, translations.Keys);
-        Assert.Equal(catalogs.GetCatalog("en"), translations["en"]);
-        Assert.Equal(catalogs.GetCatalog("lt"), translations["lt"]);
-    }
-
-    [Fact]
     public void CatalogsParseToIdenticalFlatKeySets()
     {
         var catalogs = RegisteredCatalog();
