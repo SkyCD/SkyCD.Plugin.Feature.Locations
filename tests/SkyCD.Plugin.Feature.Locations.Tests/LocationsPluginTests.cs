@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,7 +35,7 @@ public sealed class LocationsPluginTests : IDisposable
             Properties = new Dictionary<string, object?>
             {
                 ["LocationId"] = "unrelated",
-                ["skycd.location_name"] = "Garage"
+                [KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = "Garage" }
             }
         };
         var unmapped = mapped with { Properties = new Dictionary<string, object?> { ["LocationId"] = "unrelated" } };
