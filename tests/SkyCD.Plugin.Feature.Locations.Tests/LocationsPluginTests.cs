@@ -21,7 +21,7 @@ public sealed class LocationsPluginTests : IDisposable
     private static readonly PluginConfigurationRequest Request = new() { ConfigurationId = "locations" };
 
     public LocationsPluginTests() =>
-        LocalizationService.Current.Register(LocationsKeys.Namespace, CreatePlugin(new TestLocationDatabase()));
+        LocalizationService.Current.Register(LocationsKeys.Namespace, LocalizationCatalogTests.RegisteredCatalog().GetCatalog);
 
     public void Dispose() => LocalizationService.Current.Unregister(LocationsKeys.Namespace);
 
