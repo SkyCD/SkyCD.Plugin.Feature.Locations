@@ -68,7 +68,7 @@ public sealed class LocalizationCatalogTests
         }
     }
 
-    private static EmbeddedTranslationCatalog RegisteredCatalog()
+    internal static EmbeddedTranslationCatalog RegisteredCatalog()
     {
         var registry = new RecordingRegistry();
         _ = new LocationsPlugin(TestHostDialogService.Instance, UnusedHttpClient.Instance, new TestLocationDatabase(), registry: registry);

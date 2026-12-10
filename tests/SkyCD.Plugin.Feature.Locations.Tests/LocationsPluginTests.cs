@@ -1,4 +1,3 @@
-using SkyCD.SDK.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,7 +21,7 @@ public sealed class LocationsPluginTests : IDisposable
     private static readonly PluginConfigurationRequest Request = new() { ConfigurationId = "locations" };
 
     public LocationsPluginTests() =>
-        TranslationCatalogRegistration.Register(LocalizationService.Current, LocationsKeys.Namespace, TestTranslationRegistry.Collect(registry => CreatePlugin(new TestLocationDatabase(), registry: registry)));
+        LocalizationService.Current.Register(LocationsKeys.Namespace, LocalizationCatalogTests.RegisteredCatalog().GetCatalog);
 
     public void Dispose() => LocalizationService.Current.Unregister(LocationsKeys.Namespace);
 
@@ -209,9 +208,8 @@ public sealed class LocationsPluginTests : IDisposable
         Assert.Equal(!deleted, presets.Get("garage") is not null);
     }
 
-    private static LocationsPlugin CreatePlugin(TestLocationDatabase database, IHostDialogService? dialogs = null,
-        ITranslationRegistry? registry = null) =>
-        new(dialogs ?? TestHostDialogService.Instance, UnusedHttpClient.Instance, database, registry: registry);
+    private static LocationsPlugin CreatePlugin(TestLocationDatabase database, IHostDialogService? dialogs = null) =>
+        new(dialogs ?? TestHostDialogService.Instance, UnusedHttpClient.Instance, database);
 
     private static IPluginCollection Presets(TestLocationDatabase database) =>
         database.OpenCollection(TestLocationDatabase.CollectionName);
