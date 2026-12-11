@@ -1,3 +1,4 @@
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -148,7 +149,7 @@ public sealed class LocationsPlugin :
         new(typeof(LocationsPlugin).Assembly, "SkyCD.Plugin.Feature.Locations.Translations.");
 
     private static string? EffectiveLocationName(CatalogRecord entry) =>
-        entry.Properties.GetItemLocation()?.Name is { } name && !string.IsNullOrWhiteSpace(name)
+        (entry.Properties.GetValueOrDefault(KnownPropertyKeys.ItemLocation) as ItemLocation)?.Name is { } name && !string.IsNullOrWhiteSpace(name)
             ? name
             : null;
 }
