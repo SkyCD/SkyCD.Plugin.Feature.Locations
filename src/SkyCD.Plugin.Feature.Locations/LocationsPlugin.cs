@@ -47,7 +47,6 @@ public sealed class LocationsPlugin :
     private const string OptionsPageId = "locations";
     private const string ColumnKey = "location";
 
-    private const string LocationNameProperty = "skycd.location_name";
 
     internal Task<LocationSearchResult[]> FindAddressAsync(string address, string city, string countryCode,
         CancellationToken cancellationToken) =>
@@ -149,6 +148,7 @@ public sealed class LocationsPlugin :
         new(typeof(LocationsPlugin).Assembly, "SkyCD.Plugin.Feature.Locations.Translations.");
 
     private static string? EffectiveLocationName(CatalogRecord entry) =>
-        entry.Properties.TryGetValue(LocationNameProperty, out var value) && value is string name &&
-        !string.IsNullOrWhiteSpace(name) ? name : null;
+        entry.Properties.GetItemLocation()?.Name is { } name && !string.IsNullOrWhiteSpace(name)
+            ? name
+            : null;
 }
