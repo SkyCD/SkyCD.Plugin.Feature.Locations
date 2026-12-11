@@ -34,11 +34,16 @@ public sealed class LocationsPluginTests : IDisposable
         {
             Properties = new Dictionary<string, object?>
             {
-                ["LocationId"] = "unrelated",
-                [KnownPropertyKeys.ItemLocation] = new ItemLocation { Name = "Garage" }
+                [KnownPropertyKeys.ItemLocation] = new ItemLocation { SourceId = "garage", Name = "Garage" }
             }
         };
-        var unmapped = mapped with { Properties = new Dictionary<string, object?> { ["LocationId"] = "unrelated" } };
+        var unmapped = mapped with
+        {
+            Properties = new Dictionary<string, object?>
+            {
+                [KnownPropertyKeys.ItemLocation] = new ItemLocation { SourceId = "unresolved" }
+            }
+        };
 
         var column = Assert.Single(plugin.GetDetailsColumns());
         Assert.Equal("location", column.Key);
