@@ -206,7 +206,11 @@ public sealed class LocationsPluginTests : IDisposable
 
         await manager.DeleteLocationCommand.ExecuteAsync(garage);
 
-        Assert.Contains("Garage", Assert.Single(dialogs.Questions).Question, StringComparison.Ordinal);
+        var question = Assert.Single(dialogs.Questions);
+        Assert.Equal(QuestionButtons.YesNo, question.Buttons);
+        Assert.Contains("Garage", question.Question, StringComparison.Ordinal);
+        Assert.Contains("save Options", question.Question, StringComparison.Ordinal);
+        Assert.Contains("Catalog entries keep their assigned locations.", question.Question, StringComparison.Ordinal);
         Assert.Equal("attic", manager.SelectedLocation?.Id);
         Assert.Equal(!deleted, manager.Locations.Contains(garage));
         Assert.NotNull(presets.Get("garage"));

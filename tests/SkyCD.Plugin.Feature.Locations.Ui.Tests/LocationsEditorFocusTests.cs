@@ -20,6 +20,7 @@ using SkyCD.UI.Controls.Inputs;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Views;
+using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.SDK.Services;
 using SkyCD.UI.Localization;
 using Xunit;
@@ -43,7 +44,7 @@ public sealed class LocationsEditorFocusTests
         }
 
         initial.Apply();
-        var vm = new LocationsManagerViewModel(new LocationOptionsDraft(store));
+        var vm = new LocationsManagerViewModel(new LocationOptionsDraft(store), new UnusedDialogService());
         var view = new LocationsView { DataContext = vm };
         var window = new Window { Width = 600, Height = 300, Content = view };
         window.Show();
@@ -562,5 +563,15 @@ public sealed class LocationsEditorFocusTests
         using var buffer = new System.IO.MemoryStream();
         stream.CopyTo(buffer);
         return buffer.ToArray();
+    }
+
+    private sealed class UnusedDialogService : IHostDialogService
+    {
+        public Task<QuestionResult> AskAsync(QuestionRequest request) =>
+            throw new NotSupportedException();
+
+        public Task<QuestionResult> ShowAsync(string title, int width, int height,
+            Func<Action<QuestionResult>, object> createContent) =>
+            throw new NotSupportedException();
     }
 }

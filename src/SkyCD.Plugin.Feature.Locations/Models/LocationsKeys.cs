@@ -58,7 +58,4 @@ public static class LocationsKeys
 
     public const string LocationNameRequired = "message.location.name_required";
     public const string LocationSaveFailed = "message.location.save_failed";
-    public const string LocationCreated = "message.location.created";
-    public const string LocationUpdated = "message.location.updated";
-    public const string LocationDeleted = "message.location.deleted";
 }
