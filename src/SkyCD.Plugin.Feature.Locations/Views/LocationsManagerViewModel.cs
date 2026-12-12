@@ -19,9 +19,9 @@ namespace SkyCD.Plugin.Feature.Locations.Views;
 public sealed partial class LocationsManagerViewModel : ObservableObject
 {
     private readonly LocationOptionsDraft draft;
-    private readonly IHostDialogService? dialogApi;
+    private readonly IHostDialogService dialogApi;
 
-    internal LocationsManagerViewModel(LocationOptionsDraft draft, IHostDialogService? dialogApi = null)
+    internal LocationsManagerViewModel(LocationOptionsDraft draft, IHostDialogService dialogApi)
     {
         this.draft = draft;
         this.dialogApi = dialogApi;
@@ -31,16 +31,12 @@ public sealed partial class LocationsManagerViewModel : ObservableObject
     public ObservableCollection<LocationRow> Locations { get; } = [];
 
     [ObservableProperty] private LocationRow? selectedLocation;
-    [ObservableProperty] private string statusText = string.Empty;
     [ObservableProperty] private string errorText = string.Empty;
-    public bool HasStatus => !string.IsNullOrEmpty(StatusText);
 
     public bool HasError => !string.IsNullOrEmpty(ErrorText);
 
     /// <summary>Raised when Add or a row's Edit action runs; the view answers with the location editor.</summary>
     internal event Action<LocationRow?>? LocationEditorRequested;
-
-    partial void OnStatusTextChanged(string value) => OnPropertyChanged(nameof(HasStatus));
 
     partial void OnErrorTextChanged(string value) => OnPropertyChanged(nameof(HasError));
 
@@ -61,7 +57,7 @@ public sealed partial class LocationsManagerViewModel : ObservableObject
             return;
         }
 
-        if (dialogApi is not null && !await ConfirmDeleteAsync(row))
+        if (!await ConfirmDeleteAsync(row))
         {
             return;
         }
@@ -70,7 +66,6 @@ public sealed partial class LocationsManagerViewModel : ObservableObject
         {
             draft.DeleteLocation(row.Id);
             Reload();
-            StatusText = LocationsKeys.Text.Format(LocationsKeys.LocationDeleted, row.Name);
         }
         catch (LocationApiException exception)
         {
@@ -84,7 +79,7 @@ public sealed partial class LocationsManagerViewModel : ObservableObject
     {
         var localization = LocationsKeys.Text;
         var question = localization.Format(LocationsKeys.DeleteLocationConfirm, row.Name);
-        var result = await dialogApi!.AskAsync(new QuestionRequest(
+        var result = await dialogApi.AskAsync(new QuestionRequest(
             localization.Get(LocationsKeys.DeleteLocationTitle), question, QuestionButtons.YesNo));
         return result == QuestionResult.Yes;
     }
@@ -99,8 +94,6 @@ public sealed partial class LocationsManagerViewModel : ObservableObject
         {
             var location = draft.SaveLocation(row?.Id, name, geography);
             Reload(location.Id);
-            StatusText = LocationsKeys.Text.Format(
-                row is null ? LocationsKeys.LocationCreated : LocationsKeys.LocationUpdated, location.Name);
             return null;
         }
         catch (LocationApiException exception)

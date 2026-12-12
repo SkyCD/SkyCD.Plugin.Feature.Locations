@@ -15,8 +15,8 @@ dialog:
     lookup_help: Vietai nustatyti gatvės adresas, miestas ir šalis perduodami „Photon“ paslaugai.
     osm_attribution: "© „OpenStreetMap“ bendraautoriai"
   delete_location:
-    title: Pašalinti vietą
-    confirm: Pašalinti vietą „{0}“?
+    title: Pašalinti vietos šabloną
+    confirm: Pašalinti vietos šabloną „{0}“ išsaugojus parinktis? Katalogo įrašų vietos išliks.
 window:
   locations:
     title: Vietų šablonai
@@ -44,9 +44,6 @@ message:
   location:
     name_required: Įveskite vietos pavadinimą.
     save_failed: Nepavyko išsaugoti vietų pakeitimų.
-    created: Vieta „{0}“ sukurta.
-    updated: Vieta „{0}“ atnaujinta.
-    deleted: Vieta „{0}“ pašalinta.
 
 exceptions:
   sky_cd:
