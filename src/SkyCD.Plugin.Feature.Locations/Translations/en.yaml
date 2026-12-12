@@ -15,8 +15,8 @@ dialog:
     lookup_help: The street address, city and country are sent to Photon to find the location.
     osm_attribution: "© OpenStreetMap contributors"
   delete_location:
-    title: Delete location
-    confirm: Delete location “{0}”?
+    title: Delete location preset
+    confirm: Delete the location preset “{0}” when you save Options? Catalog entries keep their assigned locations.
 window:
   locations:
     title: Location presets
@@ -44,9 +44,6 @@ message:
   location:
     name_required: Enter a location name.
     save_failed: Could not save the location changes.
-    created: Location "{0}" created.
-    updated: Location “{0}” updated.
-    deleted: Location "{0}" deleted.
 
 exceptions:
   sky_cd:

@@ -23,8 +23,8 @@
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.UI/SkyCD.UI.csproj" />
         <ProjectReference Include="../../src/SkyCD.Plugin.Feature.Locations/SkyCD.Plugin.Feature.Locations.csproj" />
         <Compile Include="../SkyCD.Plugin.Feature.Locations.Tests/TestLocationDatabase.cs" Link="TestLocationDatabase.cs" />
-        <AvaloniaResource Include="$(SkyCDHostRoot)/src/SkyCD.App/Styles/DesignTokens.axaml" Link="Styles/DesignTokens.axaml" />
-        <AvaloniaResource Include="$(SkyCDHostRoot)/src/SkyCD.App/Styles/GlobalStyles.axaml" Link="Styles/GlobalStyles.axaml" />
-        <AvaloniaResource Include="$(SkyCDHostRoot)/src/SkyCD.App/Styles/ButtonStyles.axaml" Link="Styles/ButtonStyles.axaml" />
+        <AvaloniaResource Include="$(SkyCDHostRoot)/src/SkyCD.UI/Styles/DesignTokens.axaml" Link="Styles/DesignTokens.axaml" />
+        <AvaloniaResource Include="$(SkyCDHostRoot)/src/SkyCD.UI/Styles/GlobalStyles.axaml" Link="Styles/GlobalStyles.axaml" />
+        <AvaloniaResource Include="$(SkyCDHostRoot)/src/SkyCD.UI/Styles/ButtonStyles.axaml" Link="Styles/ButtonStyles.axaml" />
     </ItemGroup>
 </Project>
