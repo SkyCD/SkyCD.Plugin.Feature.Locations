@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:sg="clr-namespace:SkyCD.UI.Controls.Grids;assembly=SkyCD.UI"
+             xmlns:sg="clr-namespace:SkyCD.UI.Controls.Grids;assembly=SkyCD.UI.Components"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI"
+             xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI.Localization"
              xmlns:iconPacks="https://github.com/MahApps/IconPacks.Avalonia"
              xmlns:lucide="clr-namespace:IconPacks.Avalonia.Lucide;assembly=IconPacks.Avalonia.Lucide"
              xmlns:models="clr-namespace:SkyCD.Plugin.Feature.Locations.Models"
@@ -42,7 +42,7 @@
                         <TextBlock Text="{i18n:Translate {x:Static models:LocationsKeys.NameColumn}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
                     </Border>
                     <Border Grid.Column="1" Classes="grid-cell last heading">
-                        <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.Actions}}" />
+                        <TextBlock Text="{i18n:Translate core.window.general.actions}" />
                     </Border>
                 </Grid>
             </sg:SkyGrid.Header>

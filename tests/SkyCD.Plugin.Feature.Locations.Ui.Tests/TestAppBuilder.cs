@@ -1,9 +1,7 @@
-using System;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Markup.Xaml.Styling;
-using Avalonia.Themes.Simple;
+using SkyCD.UI.Styles;
 
 [assembly: AvaloniaTestApplication(typeof(SkyCD.Plugin.Feature.Locations.Ui.Tests.TestAppBuilder))]
 
@@ -18,20 +16,6 @@ public static class TestAppBuilder
     // DynamicResource lookups see the same SimpleTheme, design tokens and style dictionaries.
     private sealed class TestApplication : Application
     {
-        public override void Initialize()
-        {
-            var tokens = new Uri("avares://SkyCD.Plugin.Feature.Locations.Ui.Tests/Styles/DesignTokens.axaml");
-            Resources.MergedDictionaries.Add(new ResourceInclude(tokens) { Source = tokens });
-            Styles.Add(new SimpleTheme());
-            foreach (var style in new[]
-                     {
-                         "GlobalStyles",
-                         "ButtonStyles",
-                     })
-            {
-                var uri = new Uri($"avares://SkyCD.Plugin.Feature.Locations.Ui.Tests/Styles/{style}.axaml");
-                Styles.Add(new StyleInclude(uri) { Source = uri });
-            }
-        }
+        public override void Initialize() => Styles.Add(new SkyCdTheme());
     }
 }
