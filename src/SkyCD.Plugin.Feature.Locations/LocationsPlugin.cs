@@ -8,7 +8,10 @@ using Avalonia.Controls;
 using SkyCD.SDK.Capabilities;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Configuration;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using SkyCD.SDK.Capabilities.Ui;
+using SkyCD.UI.Dialogs;
 using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Services;
@@ -26,17 +29,19 @@ public sealed class LocationsPlugin :
     ICatalogFeaturePluginCapability, IPluginConfigurationCapability
 {
     private readonly ITranslationProvider text;
-    private readonly IHostDialogService dialogs;
+    internal Func<string, string, QuestionButtons, Task<QuestionResult>> AskDeleteAsync { get; init; } =
+        (title, question, buttons) => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
+            ? QuestionDialog.AskAsync(title, question, buttons, icon: QuestionIcon.Question)
+            : Task.FromResult(QuestionResult.Cancel);
     private readonly IHttpClient httpClient;
     private readonly INetworkAvailability? networkAvailability;
     private readonly LocationStore presets;
 
-    public LocationsPlugin(IHostDialogService dialogService, IHttpClient httpClient, IPluginDatabaseService database,
+    public LocationsPlugin(IHttpClient httpClient, IPluginDatabaseService database,
     INetworkAvailability? networkAvailability = null, ITranslationProvider? translations = null,
         ITranslationRegistry? registry = null)
     {
         text = translations ?? new ScopedTranslationProvider(LocationsKeys.Text);
-        dialogs = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
         this.httpClient = httpClient;
         this.networkAvailability = networkAvailability;
         presets = new LocationStore(database.OpenCollection("location-presets"));
@@ -86,7 +91,7 @@ public sealed class LocationsPlugin :
         }
 
         var draft = new LocationOptionsDraft(presets);
-        var viewModel = new LocationsManagerViewModel(draft, dialogs);
+        var viewModel = new LocationsManagerViewModel(draft, AskDeleteAsync);
         var view = new LocationsView
         {
             DataContext = viewModel,

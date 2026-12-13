@@ -19,12 +19,12 @@ namespace SkyCD.Plugin.Feature.Locations.Views;
 public sealed partial class LocationsManagerViewModel : ObservableObject
 {
     private readonly LocationOptionsDraft draft;
-    private readonly IHostDialogService dialogApi;
+    private readonly Func<string, string, QuestionButtons, Task<QuestionResult>> askDeleteAsync;
 
-    internal LocationsManagerViewModel(LocationOptionsDraft draft, IHostDialogService dialogApi)
+    internal LocationsManagerViewModel(LocationOptionsDraft draft, Func<string, string, QuestionButtons, Task<QuestionResult>> askDeleteAsync)
     {
         this.draft = draft;
-        this.dialogApi = dialogApi;
+        this.askDeleteAsync = askDeleteAsync;
         Reload();
     }
 
@@ -79,8 +79,8 @@ public sealed partial class LocationsManagerViewModel : ObservableObject
     {
         var localization = LocationsKeys.Text;
         var question = localization.Format(LocationsKeys.DeleteLocationConfirm, row.Name);
-        var result = await dialogApi.AskAsync(new QuestionRequest(
-            localization.Get(LocationsKeys.DeleteLocationTitle), question, QuestionButtons.YesNo));
+        var result = await askDeleteAsync(
+            localization.Get(LocationsKeys.DeleteLocationTitle), question, QuestionButtons.YesNo);
         return result == QuestionResult.Yes;
     }
 
