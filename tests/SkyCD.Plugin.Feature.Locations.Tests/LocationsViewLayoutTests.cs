@@ -63,7 +63,7 @@ public sealed class LocationsViewLayoutTests
     public void LocationsView_UsesSharedGridCellsForNamesAndActions()
     {
         var document = XDocument.Parse(ReadView());
-        XNamespace grids = "clr-namespace:SkyCD.UI.Controls.Grids;assembly=SkyCD.UI";
+        XNamespace grids = "clr-namespace:SkyCD.UI.Controls.Grids;assembly=SkyCD.UI.Components";
         var table = Assert.Single(document.Descendants(grids + "SkyGrid"));
         Assert.Equal("{Binding Locations}", (string?)table.Attribute("ItemsSource"));
 
@@ -71,7 +71,7 @@ public sealed class LocationsViewLayoutTests
             .Descendants(Avalonia + "TextBlock")
             .Select(text => (string?)text.Attribute("Text"));
         Assert.Contains(headers, text => text?.Contains("LocationsKeys.NameColumn", StringComparison.Ordinal) == true);
-        Assert.Contains(headers, text => text?.Contains("i18n:UiKeys.Actions", StringComparison.Ordinal) == true);
+        Assert.Contains(headers, text => text?.Contains("core.window.general.actions", StringComparison.Ordinal) == true);
 
         var cells = Assert.Single(table.Descendants(Avalonia + "DataTemplate"))
             .Descendants(Avalonia + "Border").ToArray();
