@@ -156,7 +156,7 @@ public sealed class LocationLookupTransportTests
     public async Task CancelsPromptlyWhileTheInjectedClientIsWaiting()
     {
         var client = new WaitingClient();
-        var plugin = new LocationsPlugin(TestHostDialogService.Instance, client, new TestLocationDatabase());
+        var plugin = new LocationsPlugin(client, new TestLocationDatabase());
         using var cancellation = new CancellationTokenSource();
         var lookup = plugin.FindAddressAsync(Street, City, Country, cancellation.Token);
 

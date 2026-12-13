@@ -119,7 +119,7 @@ public sealed class LocationsPluginTests : IDisposable
         var presets = Presets(database);
         Seed(presets, "garage", "Garage");
         Seed(presets, "shed", "Shed");
-        using var page = await CreatePlugin(database, new RecordingDialogApi(QuestionResult.Yes)).CreatePageAsync(Request);
+        using var page = await CreatePlugin(database, (_, _, _) => Task.FromResult(QuestionResult.Yes)).CreatePageAsync(Request);
         var (view, manager) = GetView(page);
         var garage = manager.Locations.Single(row => row.Id == "garage");
         var shed = manager.Locations.Single(row => row.Id == "shed");
@@ -199,7 +199,7 @@ public sealed class LocationsPluginTests : IDisposable
         Seed(presets, "attic", "Attic");
         Seed(presets, "garage", "Garage");
         var dialogs = new RecordingDialogApi(answer);
-        using var page = await CreatePlugin(database, dialogs).CreatePageAsync(Request);
+        using var page = await CreatePlugin(database, dialogs.AskAsync).CreatePageAsync(Request);
         var (view, manager) = GetView(page);
         var garage = manager.Locations.Single(row => row.Id == "garage");
         manager.SelectedLocation = manager.Locations.Single(row => row.Id == "attic");
@@ -218,8 +218,9 @@ public sealed class LocationsPluginTests : IDisposable
         Assert.Equal(!deleted, presets.Get("garage") is not null);
     }
 
-    private static LocationsPlugin CreatePlugin(TestLocationDatabase database, IHostDialogService? dialogs = null) =>
-        new(dialogs ?? TestHostDialogService.Instance, UnusedHttpClient.Instance, database);
+    private static LocationsPlugin CreatePlugin(TestLocationDatabase database, Func<string, string, QuestionButtons, Task<QuestionResult>>? askDeleteAsync = null) =>
+        askDeleteAsync is null ? new(UnusedHttpClient.Instance, database)
+            : new(UnusedHttpClient.Instance, database) { AskDeleteAsync = askDeleteAsync };
 
     private static IPluginCollection Presets(TestLocationDatabase database) =>
         database.OpenCollection(TestLocationDatabase.CollectionName);
@@ -233,18 +234,14 @@ public sealed class LocationsPluginTests : IDisposable
         return (view, Assert.IsType<LocationsManagerViewModel>(view.DataContext));
     }
 
-    private sealed class RecordingDialogApi(QuestionResult answer) : IHostDialogService
+    private sealed class RecordingDialogApi(QuestionResult answer)
     {
-        internal List<QuestionRequest> Questions { get; } = new();
+        internal List<(string Title, string Question, QuestionButtons Buttons)> Questions { get; } = new();
 
-        public Task<QuestionResult> AskAsync(QuestionRequest request)
+        public Task<QuestionResult> AskAsync(string title, string question, QuestionButtons buttons)
         {
-            Questions.Add(request);
+            Questions.Add((title, question, buttons));
             return Task.FromResult(answer);
         }
-
-        public Task<QuestionResult> ShowAsync(string title, int width, int height,
-            Func<Action<QuestionResult>, object> createContent) =>
-            Task.FromResult(QuestionResult.Cancel);
     }
 }
