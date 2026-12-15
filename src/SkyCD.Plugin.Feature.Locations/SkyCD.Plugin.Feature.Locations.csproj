@@ -5,7 +5,7 @@
         <Nullable>enable</Nullable>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackPluginRuntimeFiles</TargetsForTfmSpecificContentInPackage>
-        <Version>0.1.5</Version>
+        <Version>0.1.6</Version>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.Feature.Locations</RepositoryUrl>
         <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
         <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -17,12 +17,13 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all"/>
-        <PackageReference Include="SkyCD.UI.Components" Version="[0.1.0-alpha.7]" PrivateAssets="all" />
-        <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.3]" PrivateAssets="all" />
+        <PackageReference Include="SkyCD.UI.Components" Version="[0.1.0-alpha.13]" PrivateAssets="all" />
+        <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.5]" PrivateAssets="all" />
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.UI/SkyCD.UI.csproj" PrivateAssets="all"/>
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Avalonia" Version="12.1.6"/>
+        <PackageReference Include="IconPacks.Avalonia" Version="2.0.0"/>
         <PackageReference Include="Flags.Icons.Avalonia" Version="3.4.3"/>
         <PackageReference Include="Mapsui.Avalonia12" Version="5.2.0"/>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
