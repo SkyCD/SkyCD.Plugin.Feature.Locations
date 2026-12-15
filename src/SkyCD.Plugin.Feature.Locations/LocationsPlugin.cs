@@ -28,7 +28,10 @@ namespace SkyCD.Plugin.Feature.Locations;
 public sealed class LocationsPlugin :
     ICatalogFeaturePluginCapability, IPluginConfigurationCapability
 {
-    private readonly ITranslationProvider text;
+    private readonly ITranslationService? text;
+
+    private string GetText(string key) => text?.Get(key) ?? LocationsKeys.Text.Get(key);
+
     internal Func<string, string, QuestionButtons, Task<QuestionResult>> AskDeleteAsync { get; init; } =
         (title, question, buttons) => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
             ? QuestionDialog.AskAsync(title, question, buttons, icon: QuestionIcon.Question)
@@ -38,14 +41,13 @@ public sealed class LocationsPlugin :
     private readonly LocationStore presets;
 
     public LocationsPlugin(IHttpClient httpClient, IPluginDatabaseService database,
-    INetworkAvailability? networkAvailability = null, ITranslationProvider? translations = null,
-        ITranslationRegistry? registry = null)
+    INetworkAvailability? networkAvailability = null, ITranslationService? translations = null)
     {
-        text = translations ?? new ScopedTranslationProvider(LocationsKeys.Text);
+        text = translations;
         this.httpClient = httpClient;
         this.networkAvailability = networkAvailability;
         presets = new LocationStore(database.OpenCollection("location-presets"));
-        registry?.RegisterCatalog(Catalogs);
+        translations?.RegisterCatalog(Catalogs);
     }
 
 
@@ -67,7 +69,7 @@ public sealed class LocationsPlugin :
 
     /// <inheritdoc />
     public IReadOnlyList<PluginConfigurationDescriptor> Configurations =>
-        [new(OptionsPageId, text.Get(LocationsKeys.Locations), Order: -50)];
+        [new(OptionsPageId, GetText(LocationsKeys.Locations), Order: -50)];
 
     /// <inheritdoc />
     public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
@@ -125,7 +127,7 @@ public sealed class LocationsPlugin :
     [
         new(
             ColumnKey,
-            text.Get(LocationsKeys.LocationColumn),
+            GetText(LocationsKeys.LocationColumn),
             56,
             EffectiveLocationName)
     ];
@@ -137,7 +139,7 @@ public sealed class LocationsPlugin :
         [
             new(
                 ColumnKey,
-                text.Get(LocationsKeys.LocationColumn),
+                GetText(LocationsKeys.LocationColumn),
                 entry => EffectiveLocationName(entry) is not null,
                 EffectiveLocationName)
         ];

@@ -30,6 +30,58 @@
           "Svg.Controls.Skia.Avalonia": "12.0.0.13"
         }
       },
+      "IconPacks.Avalonia": {
+        "type": "Direct",
+        "requested": "[2.0.0, )",
+        "resolved": "2.0.0",
+        "contentHash": "oNHDrZLL6VNBgrUEuq+aBbqzSH1k+PhFAyn73bI9uCRIb1ho5VO75gGhv/ZDDHj5vNthf0cqlhG66crOnVQbsQ==",
+        "dependencies": {
+          "Avalonia": "11.0.13",
+          "IconPacks.Avalonia.BootstrapIcons": "2.0.0",
+          "IconPacks.Avalonia.BoxIcons": "2.0.0",
+          "IconPacks.Avalonia.BoxIcons2": "2.0.0",
+          "IconPacks.Avalonia.CircumIcons": "2.0.0",
+          "IconPacks.Avalonia.Codicons": "2.0.0",
+          "IconPacks.Avalonia.Coolicons": "2.0.0",
+          "IconPacks.Avalonia.Core": "2.0.0",
+          "IconPacks.Avalonia.Entypo": "2.0.0",
+          "IconPacks.Avalonia.EvaIcons": "2.0.0",
+          "IconPacks.Avalonia.FeatherIcons": "2.0.0",
+          "IconPacks.Avalonia.FileIcons": "2.0.0",
+          "IconPacks.Avalonia.FontAwesome": "2.0.0",
+          "IconPacks.Avalonia.FontAwesome5": "2.0.0",
+          "IconPacks.Avalonia.FontAwesome6": "2.0.0",
+          "IconPacks.Avalonia.Fontaudio": "2.0.0",
+          "IconPacks.Avalonia.Fontisto": "2.0.0",
+          "IconPacks.Avalonia.ForkAwesome": "2.0.0",
+          "IconPacks.Avalonia.GameIcons": "2.0.0",
+          "IconPacks.Avalonia.Ionicons": "2.0.0",
+          "IconPacks.Avalonia.JamIcons": "2.0.0",
+          "IconPacks.Avalonia.KeyruneIcons": "2.0.0",
+          "IconPacks.Avalonia.Lucide": "2.0.0",
+          "IconPacks.Avalonia.Material": "2.0.0",
+          "IconPacks.Avalonia.MaterialDesign": "2.0.0",
+          "IconPacks.Avalonia.MaterialLight": "2.0.0",
+          "IconPacks.Avalonia.MemoryIcons": "2.0.0",
+          "IconPacks.Avalonia.Microns": "2.0.0",
+          "IconPacks.Avalonia.MingCuteIcons": "2.0.0",
+          "IconPacks.Avalonia.Modern": "2.0.0",
+          "IconPacks.Avalonia.MynaUIIcons": "2.0.0",
+          "IconPacks.Avalonia.Octicons": "2.0.0",
+          "IconPacks.Avalonia.PhosphorIcons": "2.0.0",
+          "IconPacks.Avalonia.PicolIcons": "2.0.0",
+          "IconPacks.Avalonia.PixelartIcons": "2.0.0",
+          "IconPacks.Avalonia.RPGAwesome": "2.0.0",
+          "IconPacks.Avalonia.RadixIcons": "2.0.0",
+          "IconPacks.Avalonia.RemixIcon": "2.0.0",
+          "IconPacks.Avalonia.SimpleIcons": "2.0.0",
+          "IconPacks.Avalonia.Typicons": "2.0.0",
+          "IconPacks.Avalonia.Unicons": "2.0.0",
+          "IconPacks.Avalonia.VaadinIcons": "2.0.0",
+          "IconPacks.Avalonia.WeatherIcons": "2.0.0",
+          "IconPacks.Avalonia.Zondicons": "2.0.0"
+        }
+      },
       "Mapsui.Avalonia12": {
         "type": "Direct",
         "requested": "[5.2.0, )",
@@ -56,36 +108,37 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.69, 3.0.0-alpha.69]",
-        "resolved": "3.0.0-alpha.69",
-        "contentHash": "f66Qspm2xgDoM9WgdtcIHzlGk5rnu6z3zJ4FrkgwGVMHkX+mTOZIxmVjxKfeIQR8wLeL2rWCpLIGz06uaIbNXw=="
+        "requested": "[3.0.0-alpha.79, 3.0.0-alpha.79]",
+        "resolved": "3.0.0-alpha.79",
+        "contentHash": "kyRt2UjJfw4B5/Vh3jeRknpHN6i4WXA121QLVB+rbsOd11++vIwZCwtOQ5erDQ0wiDYLeaEcq1UWAXj4KeVLTw=="
       },
       "SkyCD.UI.Components": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.7, 0.1.0-alpha.7]",
-        "resolved": "0.1.0-alpha.7",
-        "contentHash": "Q928ppmZztUP5bjIIE3VydUnwVp54kXSieYjRDaLJ05jjo/g2qYkGSQi54x14umaESCAzLz4bNBEnU5Hzf8Mvw==",
+        "requested": "[0.1.0-alpha.13, 0.1.0-alpha.13]",
+        "resolved": "0.1.0-alpha.13",
+        "contentHash": "tQ7vrle/CUpUHuMsOHcXyyDKMQ9gwdd997JC39jyxgI3xldmocDEg8dW7B0XQuQOWwK9tUTuEOZ5z+WICH4u6w==",
         "dependencies": {
           "Avalonia": "12.1.6",
           "Avalonia.Skia": "12.1.6",
-          "IconPacks.Avalonia": "2.0.0",
+          "IconPacks.Avalonia.Core": "2.0.0",
           "IconPacks.Avalonia.Lucide": "2.0.0",
           "SkyCD.Lookup.Twemoji": "0.1.0",
-          "SkyCD.SDK": "[3.0.0-alpha.69]",
+          "SkyCD.SDK": "[3.0.0-alpha.79]",
           "SkyCD.UI.Imaging": "0.1.2",
-          "SkyCD.UI.Localization": "[0.1.0-alpha.3]"
+          "SkyCD.UI.Localization": "[0.1.0-alpha.5]",
+          "SkyCD.UI.Sounds": "[0.1.0]"
         }
       },
       "SkyCD.UI.Localization": {
         "type": "Direct",
-        "requested": "[0.1.0-alpha.3, 0.1.0-alpha.3]",
-        "resolved": "0.1.0-alpha.3",
-        "contentHash": "sDG4sQ3aCNKCtRkax7BgO8lyyWlWZzJvcHfzMR0kPTzGjVNx8iUQ3O0KHENM9zXU+X4FAU4yfMRCrSAyLP+W1Q==",
+        "requested": "[0.1.0-alpha.5, 0.1.0-alpha.5]",
+        "resolved": "0.1.0-alpha.5",
+        "contentHash": "lQMr8axlmHNuV6zZXQJ/9zZuXzEKSLzellfGAxlYoMjMUuaVXnz05xzVco+3SQ9F2WAziePvzrTEY0VOwqQBDA==",
         "dependencies": {
           "Avalonia": "12.1.6",
           "I18Next.Net": "2.0.0",
           "I18Next.Net.Yaml": "2.0.0",
-          "SkyCD.SDK": "[3.0.0-alpha.69]",
+          "SkyCD.SDK": "[3.0.0-alpha.79]",
           "SmartFormat": "3.6.2",
           "YamlDotNet": "18.1.0"
         }
@@ -199,57 +252,6 @@
         "contentHash": "Tr3eKcpElFbxmZh895ZNedukR1LDij+rYuJsWBfFC2scRcsNb/z1Zj9Ctn83KN+nZDO0vqtjtX3TQtzl6oIYhQ==",
         "dependencies": {
           "IconifyBundle": "0.3.1"
-        }
-      },
-      "IconPacks.Avalonia": {
-        "type": "Transitive",
-        "resolved": "2.0.0",
-        "contentHash": "oNHDrZLL6VNBgrUEuq+aBbqzSH1k+PhFAyn73bI9uCRIb1ho5VO75gGhv/ZDDHj5vNthf0cqlhG66crOnVQbsQ==",
-        "dependencies": {
-          "Avalonia": "11.0.13",
-          "IconPacks.Avalonia.BootstrapIcons": "2.0.0",
-          "IconPacks.Avalonia.BoxIcons": "2.0.0",
-          "IconPacks.Avalonia.BoxIcons2": "2.0.0",
-          "IconPacks.Avalonia.CircumIcons": "2.0.0",
-          "IconPacks.Avalonia.Codicons": "2.0.0",
-          "IconPacks.Avalonia.Coolicons": "2.0.0",
-          "IconPacks.Avalonia.Core": "2.0.0",
-          "IconPacks.Avalonia.Entypo": "2.0.0",
-          "IconPacks.Avalonia.EvaIcons": "2.0.0",
-          "IconPacks.Avalonia.FeatherIcons": "2.0.0",
-          "IconPacks.Avalonia.FileIcons": "2.0.0",
-          "IconPacks.Avalonia.FontAwesome": "2.0.0",
-          "IconPacks.Avalonia.FontAwesome5": "2.0.0",
-          "IconPacks.Avalonia.FontAwesome6": "2.0.0",
-          "IconPacks.Avalonia.Fontaudio": "2.0.0",
-          "IconPacks.Avalonia.Fontisto": "2.0.0",
-          "IconPacks.Avalonia.ForkAwesome": "2.0.0",
-          "IconPacks.Avalonia.GameIcons": "2.0.0",
-          "IconPacks.Avalonia.Ionicons": "2.0.0",
-          "IconPacks.Avalonia.JamIcons": "2.0.0",
-          "IconPacks.Avalonia.KeyruneIcons": "2.0.0",
-          "IconPacks.Avalonia.Lucide": "2.0.0",
-          "IconPacks.Avalonia.Material": "2.0.0",
-          "IconPacks.Avalonia.MaterialDesign": "2.0.0",
-          "IconPacks.Avalonia.MaterialLight": "2.0.0",
-          "IconPacks.Avalonia.MemoryIcons": "2.0.0",
-          "IconPacks.Avalonia.Microns": "2.0.0",
-          "IconPacks.Avalonia.MingCuteIcons": "2.0.0",
-          "IconPacks.Avalonia.Modern": "2.0.0",
-          "IconPacks.Avalonia.MynaUIIcons": "2.0.0",
-          "IconPacks.Avalonia.Octicons": "2.0.0",
-          "IconPacks.Avalonia.PhosphorIcons": "2.0.0",
-          "IconPacks.Avalonia.PicolIcons": "2.0.0",
-          "IconPacks.Avalonia.PixelartIcons": "2.0.0",
-          "IconPacks.Avalonia.RPGAwesome": "2.0.0",
-          "IconPacks.Avalonia.RadixIcons": "2.0.0",
-          "IconPacks.Avalonia.RemixIcon": "2.0.0",
-          "IconPacks.Avalonia.SimpleIcons": "2.0.0",
-          "IconPacks.Avalonia.Typicons": "2.0.0",
-          "IconPacks.Avalonia.Unicons": "2.0.0",
-          "IconPacks.Avalonia.VaadinIcons": "2.0.0",
-          "IconPacks.Avalonia.WeatherIcons": "2.0.0",
-          "IconPacks.Avalonia.Zondicons": "2.0.0"
         }
       },
       "IconPacks.Avalonia.BootstrapIcons": {
@@ -772,6 +774,11 @@
           "Svg.Controls.Skia.Avalonia": "12.0.0.13"
         }
       },
+      "SkyCD.UI.Sounds": {
+        "type": "Transitive",
+        "resolved": "0.1.0",
+        "contentHash": "2e57gX/A9b288FMS8H+cCkqUMX1GBWDC/TYYF32/YBPVNBXPQAR0TwbQBwBJSlowBxS8EcjRVfZLsbTjg9n9GA=="
+      },
       "SmartFormat": {
         "type": "Transitive",
         "resolved": "3.6.2",
@@ -869,7 +876,7 @@
         "dependencies": {
           "Avalonia.Themes.Simple": "[12.1.6, )",
           "SkyCD.Resource.Icons.Lobe": "[6.21.0, )",
-          "SkyCD.UI.Components": "[0.1.0-alpha.7, 0.1.0-alpha.7]",
+          "SkyCD.UI.Components": "[0.1.0-alpha.13, 0.1.0-alpha.13]",
           "SkyCD.UI.Imaging": "[0.1.2, )"
         }
       }
