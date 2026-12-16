@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SkyCD.Plugin.Feature.Locations.Configuration;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
-using SkyCD.SDK.Capabilities.Ui;
+using SkyCD.UI.Dialogs;
 using SkyCD.SDK.Plugins;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.UI.Localization;
