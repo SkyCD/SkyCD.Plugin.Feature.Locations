@@ -10,7 +10,6 @@ using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Configuration;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using SkyCD.SDK.Capabilities.Ui;
 using SkyCD.UI.Dialogs;
 using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Localization;
