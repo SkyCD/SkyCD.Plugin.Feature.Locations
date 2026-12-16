@@ -46,4 +46,4 @@ The plugin adds one page, **Options → Location presets** (screenshot above).
 - Development setup: the current .NET SDK; check out [SkyCD](https://github.com/SkyCD/SkyCD) at `main` under `.host/SkyCD` (or point the MSBuild property `SkyCDHostRoot` at that checkout); restore requires access to the SkyCD GitHub Packages feed.
 - Build and test: `dotnet build SkyCD.slnx -c Release` and `dotnet test SkyCD.slnx -c Release --no-build`.
 
-Licensed under Apache 2.0. See [NOTICE](NOTICE) for the original SkyCD redistribution notice and [map attribution](src/SkyCD.Plugin.Feature.Locations/Assets/world-land.md) for the bundled Natural Earth artwork.
+See [NOTICE](NOTICE) for the original SkyCD redistribution notice and [map attribution](src/SkyCD.Plugin.Feature.Locations/Assets/world-land.md) for the bundled Natural Earth artwork.
