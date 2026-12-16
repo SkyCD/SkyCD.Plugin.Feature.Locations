@@ -6,7 +6,7 @@
 
 # Locations
 
-Locations keeps a list of your favorite places — an office, a warehouse, a photo studio — and lets you attach one to any catalog entry. Once an entry carries a location, the catalog shows it in a **Location** column and the **Location** search field finds every entry stored at that place.
+Locations keeps a list of your favorite places (an office, a warehouse, a photo studio) and lets you attach one to any catalog entry. Once an entry carries a location, the catalog shows it in a **Location** column and the **Location** search field finds every entry stored at that place.
 
 ![SkyCD Options dialog with the Location presets page open](.github/images/locations-options.png)
 
@@ -27,7 +27,7 @@ Locations keeps a list of your favorite places — an office, a warehouse, a pho
 ## Usage
 
 1. Open **Options → Location presets** and press **+**.
-2. Name the preset (for example *Main Office*). Optionally fill in address, city, country, floor and unit — the address lookup completes city and country for you — and drop a pin on the built-in world map if you want exact coordinates. Save.
+2. Name the preset (for example *Main Office*). Optionally fill in address, city, country, floor and unit (the address lookup completes city and country for you) and drop a pin on the built-in world map if you want exact coordinates. Save.
 3. Add files to a catalog with **File → Add to catalog**; the dialog's *Physical location* picker now lists *Main Office*. Choose it and finish the add.
 4. In the catalog, the **Location** column shows *Main Office* next to the entry, and **Advanced search → Location** returns every entry stored at that place.
 
