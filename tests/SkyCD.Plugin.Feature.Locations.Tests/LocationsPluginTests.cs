@@ -10,7 +10,7 @@ using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Capabilities.Storage;
-using SkyCD.SDK.Capabilities.Ui;
+using SkyCD.UI.Dialogs;
 using SkyCD.TestSupport;
 using SkyCD.UI.Localization;
 using Xunit;
