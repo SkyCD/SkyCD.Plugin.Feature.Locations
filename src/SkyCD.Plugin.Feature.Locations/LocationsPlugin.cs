@@ -32,10 +32,20 @@ public sealed class LocationsPlugin :
 
     private string GetText(string key) => text?.Get(key) ?? LocationsKeys.Text.Get(key);
 
-    internal Func<string, string, QuestionButtons, Task<QuestionResult>> AskDeleteAsync { get; init; } =
+    internal Func<string, string, SkyCD.SDK.Capabilities.Ui.QuestionButtons, Task<SkyCD.SDK.Capabilities.Ui.QuestionResult>> AskDeleteAsync { get; init; } =
         (title, question, buttons) => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime
-            ? QuestionDialog.AskAsync(title, question, buttons, icon: QuestionIcon.Question)
-            : Task.FromResult(QuestionResult.Cancel);
+            ? AskHostDialogAsync(title, question, buttons)
+            : Task.FromResult(SkyCD.SDK.Capabilities.Ui.QuestionResult.Cancel);
+
+    private static async Task<SkyCD.SDK.Capabilities.Ui.QuestionResult> AskHostDialogAsync(
+        string title, string question, SkyCD.SDK.Capabilities.Ui.QuestionButtons buttons)
+    {
+        // The two QuestionButton/QuestionResult enums mirror each other value-for-value; the host
+        // dialog still speaks the SkyCD.UI.Dialogs types.
+        var result = await QuestionDialog.AskAsync(title, question, (SkyCD.UI.Dialogs.QuestionButtons)buttons,
+            icon: QuestionIcon.Question);
+        return (SkyCD.SDK.Capabilities.Ui.QuestionResult)result;
+    }
     private readonly IHttpClient httpClient;
     private readonly INetworkAvailability? networkAvailability;
     private readonly LocationStore presets;
