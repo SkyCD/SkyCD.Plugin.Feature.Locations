@@ -32,14 +32,14 @@ public sealed class LocationsPluginTests : IDisposable
         var plugin = CreatePlugin(new TestLocationDatabase());
         var mapped = new CatalogRecord("file", "File", CatalogRecordKind.File)
         {
-            Properties = new Dictionary<string, object?>
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
                 [KnownPropertyKeys.ItemLocation] = new ItemLocation { SourceId = "garage", Name = "Garage" }
             }
         };
         var unmapped = mapped with
         {
-            Properties = new Dictionary<string, object?>
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
                 [KnownPropertyKeys.ItemLocation] = new ItemLocation { SourceId = "unresolved" }
             }
