@@ -29,8 +29,8 @@
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2"/>
     </ItemGroup>
     <ItemGroup>
-        <None Include="../../README.md;../../LICENSE;../../NOTICE;Assets/world-land.md" Pack="true" PackagePath="" />
-        <None Include="../../licenses/*" Pack="true" PackagePath="licenses/" />
+        <None Include="../../README.md;../../LICENSE;../../LEGACY-NOTICES.txt;Assets/world-land.md" Pack="true" PackagePath="" />
+        <None Include="../../third-party-licenses/**" Pack="true" PackagePath="third-party-licenses/" />
         <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico" />
         <AvaloniaResource Include="Assets/world-land-mercator.png"/>
         <EmbeddedResource Include="Translations\*.yaml" />

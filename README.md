@@ -39,6 +39,25 @@ The plugin adds one page, **Options → Location presets** (screenshot above).
 - The location editor requires a **Location name**. **Address** can be looked up online and fills city and country; **Floor** and **Unit** label a sub-area; the map panel pins exact latitude and longitude and stays usable offline once coordinates exist.
 - Presets live in the plugin's own SkyCD database, so they survive catalog changes and are offered in every catalog.
 
+## License
+
+[Apache-2.0](LICENSE). Bundled dependencies retain their own licenses:
+
+- [BruTile](third-party-licenses/BruTile) (Apache-2.0)
+- [CommunityToolkit.Mvvm](third-party-licenses/CommunityToolkit.Mvvm) (MIT)
+- [Mapsui](third-party-licenses/Mapsui) (MIT)
+- [Natural Earth](third-party-licenses/natural-earth-vector) (public domain)
+- [NetTopologySuite](third-party-licenses/NetTopologySuite) (BSD-3-Clause)
+- [NetTopologySuite.Features](third-party-licenses/NetTopologySuite.Features) (BSD-3-Clause)
+- [NetTopologySuite.IO.GeoJSON](third-party-licenses/NetTopologySuite.IO.GeoJSON) (BSD-3-Clause)
+- [RichTextKit](third-party-licenses/RichTextKit) (Apache-2.0)
+- [SkiaSharp.HarfBuzz](third-party-licenses/SkiaSharp.HarfBuzz) (MIT)
+- [Twemoji](third-party-licenses/twemoji) (CC BY 4.0)
+
+The original SkyCD BSD-3-Clause redistribution notice (Copyright (c) 2004, MekDrop) is
+first-party attribution rather than a bundled dependency, so it ships as
+[LEGACY-NOTICES.txt](LEGACY-NOTICES.txt) instead of living under `third-party-licenses/`.
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.Feature.Locations/issues).
@@ -46,4 +65,4 @@ The plugin adds one page, **Options → Location presets** (screenshot above).
 - Development setup: the current .NET SDK; check out [SkyCD](https://github.com/SkyCD/SkyCD) at `main` under `.host/SkyCD` (or point the MSBuild property `SkyCDHostRoot` at that checkout); restore requires access to the SkyCD GitHub Packages feed.
 - Build and test: `dotnet build SkyCD.slnx -c Release` and `dotnet test SkyCD.slnx -c Release --no-build`.
 
-See [NOTICE](NOTICE) for the original SkyCD redistribution notice and [map attribution](src/SkyCD.Plugin.Feature.Locations/Assets/world-land.md) for the bundled Natural Earth artwork.
+See [third-party-licenses/](third-party-licenses/) for the bundled components and [map attribution](src/SkyCD.Plugin.Feature.Locations/Assets/world-land.md) for the bundled Natural Earth artwork.
