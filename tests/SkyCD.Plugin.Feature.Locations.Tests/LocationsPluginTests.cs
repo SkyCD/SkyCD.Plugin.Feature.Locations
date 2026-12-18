@@ -34,14 +34,14 @@ public sealed class LocationsPluginTests : IDisposable
         {
             Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
-                [KnownPropertyKeys.ItemLocation] = new ItemLocation { SourceId = "garage", Name = "Garage" }
+                [ItemLocation.PropertyKey] = new ItemLocation { SourceId = "garage", Name = "Garage" }
             }
         };
         var unmapped = mapped with
         {
             Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
-                [KnownPropertyKeys.ItemLocation] = new ItemLocation { SourceId = "unresolved" }
+                [ItemLocation.PropertyKey] = new ItemLocation { SourceId = "unresolved" }
             }
         };
 
