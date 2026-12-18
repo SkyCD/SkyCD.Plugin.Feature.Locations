@@ -1,0 +1,5 @@
+The country picker uses Twemoji flags distributed by Flags.Icons.Avalonia
+(https://www.nuget.org/packages/Flags.Icons.Avalonia/3.4.3).
+Twemoji artwork is copyright Twitter, Inc. and other contributors and is
+licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Source: https://github.com/jdecked/twemoji
