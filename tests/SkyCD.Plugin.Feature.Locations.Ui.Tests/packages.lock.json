@@ -41,7 +41,7 @@
         "type": "Direct",
         "requested": "[3.0.0-alpha.95, 3.0.0-alpha.95]",
         "resolved": "3.0.0-alpha.95",
-        "contentHash": "6VISST9uCjzXMzjNBXboGW2F5mF6D7Xq5GXb0xoZxcBG3tTo9hTIT/scZTwA9MmrvlXkrqcUF+osTlqyTQ7XyA=="
+        "contentHash": "12FEffBPUEnIqarkOtxCw0HJ6Wlzd1Qwj71t5FFsrraoyKoi9Wrwtpt3k8Kzjf/0mvDjRTShNWct1Etw9MozlQ=="
       },
       "SkyCD.UI.Localization": {
         "type": "Direct",

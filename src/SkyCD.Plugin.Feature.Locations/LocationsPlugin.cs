@@ -224,8 +224,8 @@ public sealed class LocationsPlugin :
 
         try
         {
-            using var repository = catalogService.GetCatalogRepository(catalogId);
-            return GetLocationChoices(repository.Items.QueryDocuments().ToList(),
+            using var repository = catalogService.GetCatalog(catalogId);
+            return GetLocationChoices(repository.Items.ToList(),
                 LoadLocations(repository));
         }
         catch (Exception)
@@ -278,7 +278,7 @@ public sealed class LocationsPlugin :
         return choices.OrderBy(static choice => choice.Name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
-    private Dictionary<string, ItemLocation> LoadLocations(ICatalogRepository repository)
+    private Dictionary<string, ItemLocation> LoadLocations(ICatalog repository)
     {
         var locations = new Dictionary<string, ItemLocation>(StringComparer.Ordinal);
         foreach (var definition in ReadCatalogDefinitions(repository.Properties))
@@ -336,9 +336,9 @@ public sealed class LocationsPlugin :
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var repository = catalogService.GetCatalogRepository();
+        using var repository = catalogService.GetCatalog();
         var locations = LoadLocations(repository);
-        var choices = GetLocationChoices(repository.Items.QueryDocuments().ToList(), locations);
+        var choices = GetLocationChoices(repository.Items.ToList(), locations);
         var selectedId = entries
             .Select(entry => ReadDirectLocation(entry)?.SourceId)
             .FirstOrDefault(static id => !string.IsNullOrWhiteSpace(id));
@@ -406,7 +406,7 @@ public sealed class LocationsPlugin :
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var repository = catalogService.GetCatalogRepository();
+        using var repository = catalogService.GetCatalog();
         var changed = false;
         foreach (var entry in entries)
         {
@@ -430,11 +430,11 @@ public sealed class LocationsPlugin :
         return changed;
     }
 
-    private static Task<int> SetEntryLocationAsync(ICatalogRepository repository, string entryId,
+    private static Task<int> SetEntryLocationAsync(ICatalog repository, string entryId,
         ItemLocation? location, CancellationToken cancellationToken)
     {
         var targetId = entryId;
-        return repository.Items.QueryDocuments()
+        return repository.Items
             .Where(record => record.Id == targetId)
             .ExecuteUpdateAsync(setters =>
                 setters.SetProperty(record => record.Properties[ItemLocation.PropertyKey], location),
@@ -447,7 +447,7 @@ public sealed class LocationsPlugin :
         {
             try
             {
-                using var repository = catalogService.GetCatalogRepository();
+                using var repository = catalogService.GetCatalog();
                 var snapshot = GetResolutionSnapshot(repository);
                 return ResolveEffectiveName(entry, snapshot);
             }
@@ -462,7 +462,7 @@ public sealed class LocationsPlugin :
             new Dictionary<string, ItemLocation>(StringComparer.Ordinal)));
     }
 
-    private ResolutionSnapshot GetResolutionSnapshot(ICatalogRepository repository)
+    private ResolutionSnapshot GetResolutionSnapshot(ICatalog repository)
     {
         var catalogId = repository.Id;
         lock (snapshotGate)
@@ -476,7 +476,7 @@ public sealed class LocationsPlugin :
         }
 
         var locations = LoadLocations(repository);
-        var records = repository.Items.QueryDocuments().ToList()
+        var records = repository.Items.ToList()
             .GroupBy(static record => record.Id, StringComparer.Ordinal)
             .ToDictionary(static group => group.Key, static group => group.First(), StringComparer.Ordinal);
         var snapshot = new ResolutionSnapshot(catalogId, DateTime.UtcNow, records, locations);

@@ -28,9 +28,9 @@ internal sealed class TestCatalogService : ICatalogService
         return repository;
     }
 
-    public ICatalogRepository GetCatalogRepository(string? catalogId = null) => Repository(catalogId);
+    public ICatalog GetCatalog(string? catalogId = null) => Repository(catalogId);
 
-    public ICatalogRepository CreateTemporaryCatalogRepository()
+    public ICatalog CreateTemporaryCatalog()
     {
         var id = "temp-" + Guid.NewGuid().ToString("N");
         var repository = new TestCatalogRepository(id);
@@ -39,15 +39,16 @@ internal sealed class TestCatalogService : ICatalogService
     }
 }
 
-internal sealed class TestCatalogRepository(string id) : ICatalogRepository, ICatalogItemRepository
+internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
 {
     private readonly Dictionary<string, CatalogRecord> records = new(StringComparer.Ordinal);
     private readonly object gate = new();
     private PropertiesCollection properties = new();
+    private IQueryable<CatalogRecord>? query;
 
     public string Id { get; } = id;
 
-    public ICatalogItemRepository Items => this;
+    public ICatalogItems Items => this;
 
     public PropertiesCollection Properties
     {
@@ -73,6 +74,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalogRepository, ICa
         lock (gate)
         {
             records[record.Id] = record;
+            query = null;
         }
     }
 
@@ -95,15 +97,26 @@ internal sealed class TestCatalogRepository(string id) : ICatalogRepository, ICa
         }
     }
 
-    public IQueryable<CatalogRecord> QueryDocuments()
+    private IQueryable<CatalogRecord> Queryable
     {
-        CatalogRecord[] snapshot;
-        lock (gate)
+        get
         {
-            snapshot = records.Values.ToArray();
+            lock (gate)
+            {
+                return query ??= CreateQuery();
+            }
         }
+    }
 
-        var inner = snapshot.AsQueryable();
+    public Type ElementType => typeof(CatalogRecord);
+    public Expression Expression => Queryable.Expression;
+    public IQueryProvider Provider => Queryable.Provider;
+    public IEnumerator<CatalogRecord> GetEnumerator() => Queryable.GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    private IQueryable<CatalogRecord> CreateQuery()
+    {
+        var inner = records.Values.ToArray().AsQueryable();
         return new UpdatingQueryable<CatalogRecord>(new UpdatingQueryProvider(inner.Provider, this), inner.Expression);
     }
 
@@ -174,6 +187,8 @@ internal sealed class TestCatalogRepository(string id) : ICatalogRepository, ICa
 
                 records[current.Id] = current with { Properties = properties };
             }
+
+            query = null;
         }
 
         return Task.FromResult(matching.Count);
