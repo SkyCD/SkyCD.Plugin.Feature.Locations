@@ -31,9 +31,9 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     {
         var plugin = CreatePlugin(new TestLocationDatabase());
 
-        var registration = Assert.Single(plugin.ItemPropertyModels);
-        Assert.Equal(ItemLocation.PropertyKey, registration.Key);
-        Assert.Equal(typeof(ItemLocation), registration.Value);
+        Assert.Equal(2, plugin.ItemPropertyModels.Count);
+        Assert.Equal(typeof(LocationReference), plugin.ItemPropertyModels[LocationReference.PropertyKey]);
+        Assert.Equal(typeof(ItemLocation), plugin.ItemPropertyModels[ItemLocation.PropertyKey]);
         var catalogRegistration = Assert.Single(plugin.CatalogPropertyModels);
         Assert.Equal(LocationDefinitions.PropertyKey, catalogRegistration.Key);
         Assert.Equal(typeof(LocationDefinitions), catalogRegistration.Value);
@@ -65,10 +65,18 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
 
         Assert.False(ItemLocation.TryParse("text", out var scalarFallback));
         Assert.NotNull(scalarFallback);
+
+        Assert.True(LocationReference.TryParse("archive", out var reference));
+        Assert.Equal("archive", reference.Id);
+        Assert.False(LocationReference.TryParse("", out _));
+        Assert.False(LocationReference.TryParse(42, out _));
+        Assert.Equal("\"archive\"", JsonSerializer.Serialize(reference));
+        Assert.Equal("archive", JsonSerializer.Deserialize<LocationReference>("\"archive\"")!.Id);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<LocationReference>("{}"));
     }
 
     [Fact]
-    public async Task AssignsFullSnapshotAndClearsThroughRepository()
+    public async Task AssignsDefinitionReferenceAndClearsThroughRepository()
     {
         var database = new TestLocationDatabase();
         SeedPreset(database, "garage", "Garage", new LocationGeography("High Street 1", 51.5072, -0.1276)
@@ -97,23 +105,22 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
 
         Assert.Equal(1, changed);
         var updated = repository.GetRecord("file")!;
-        var model = Assert.IsType<ItemLocation>(updated.Properties[ItemLocation.PropertyKey]);
-        Assert.Equal("loc-garage", model.SourceId);
-        Assert.Equal("Garage", model.Name);
-        Assert.True(model.IsGeographic);
-        Assert.Equal("High Street 1", model.Address);
-        Assert.Equal("GB", model.CountryCode);
-        Assert.Equal("London", model.City);
-        Assert.Equal("2", model.Floor);
-        Assert.Equal("A", model.Unit);
-        Assert.Equal(51.5072, model.Latitude);
-        Assert.Equal(-0.1276, model.Longitude);
+        var reference = Assert.IsType<LocationReference>(updated.Properties[LocationReference.PropertyKey]);
+        Assert.Equal("loc-garage", reference.Id);
+        Assert.False(updated.Properties.ContainsKey(ItemLocation.PropertyKey));
         var storedDefinitions = Assert.IsType<LocationDefinitions>(
             repository.Properties[LocationDefinitions.PropertyKey]);
         var definition = Assert.Single(storedDefinitions);
         Assert.Equal("loc-garage", definition.Id);
         Assert.Equal("Garage", definition.Name);
         Assert.Equal("High Street 1", definition.Address);
+        Assert.True(definition.IsGeographic);
+        Assert.Equal("GB", definition.CountryCode);
+        Assert.Equal("London", definition.City);
+        Assert.Equal("2", definition.Floor);
+        Assert.Equal("A", definition.Unit);
+        Assert.Equal(51.5072, definition.Latitude);
+        Assert.Equal(-0.1276, definition.Longitude);
 
         var choice = Assert.Single(plugin.GetLocationChoices(repository.Id));
         Assert.Equal("loc-garage", choice.Id);
@@ -130,6 +137,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         Assert.True(await plugin.ExecuteEntryCommandAsync(LocationsPlugin.ClearLocationCommandId, [updated]));
         Assert.Equal(2, changed);
         var cleared = repository.GetRecord("file")!;
+        Assert.False(cleared.Properties.ContainsKey(LocationReference.PropertyKey));
         Assert.False(cleared.Properties.ContainsKey(ItemLocation.PropertyKey));
         Assert.Null(column.SelectValue(cleared));
         Assert.False(field.Matches(cleared));
@@ -139,7 +147,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     }
 
     [Fact]
-    public async Task ReusesItemSnapshotForRepeatedPresetChoiceAndSkipsDuplicatePresetNames()
+    public async Task ReusesLegacySnapshotAsDefinitionForRepeatedPresetChoiceAndSkipsDuplicatePresetNames()
     {
         var database = new TestLocationDatabase();
         SeedPreset(database, "office-preset", "Office");
@@ -176,16 +184,22 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         targetName = "Office";
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("two")!]));
 
-        var first = Assert.IsType<ItemLocation>(repository.GetRecord("one")!.Properties[ItemLocation.PropertyKey]);
-        var second = Assert.IsType<ItemLocation>(repository.GetRecord("two")!.Properties[ItemLocation.PropertyKey]);
-        Assert.Equal("loc-office", first.SourceId);
-        Assert.Equal("Main Street", first.Address);
-        Assert.Equal("loc-office", second.SourceId);
-        Assert.Equal("Main Street", second.Address);
+        var first = repository.GetRecord("one")!;
+        var second = repository.GetRecord("two")!;
+        Assert.Equal("loc-office", Assert.IsType<LocationReference>(first.Properties[LocationReference.PropertyKey]).Id);
+        Assert.Equal("loc-office", Assert.IsType<LocationReference>(second.Properties[LocationReference.PropertyKey]).Id);
+        Assert.False(first.Properties.ContainsKey(ItemLocation.PropertyKey));
+        Assert.False(second.Properties.ContainsKey(ItemLocation.PropertyKey));
+        var definitions = Assert.IsType<LocationDefinitions>(
+            repository.Properties[LocationDefinitions.PropertyKey]);
+        Assert.Equal(["loc-attic", "loc-office"], definitions.Select(definition => definition.Id));
+        var definition = definitions.Single(item => item.Id == "loc-office");
+        Assert.Equal("Office", definition.Name);
+        Assert.Equal("Main Street", definition.Address);
     }
 
     [Fact]
-    public async Task InheritedLocationFollowsParentSnapshotChangesOverridesAndClear()
+    public async Task InheritedLocationFollowsParentReferenceChangesOverridesAndClear()
     {
         var database = new TestLocationDatabase();
         SeedPreset(database, "garage", "Garage", new LocationGeography("High Street 1", null, null));
@@ -224,7 +238,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     }
 
     [Fact]
-    public async Task PresetRenameDoesNotChangeExistingItemSnapshots()
+    public async Task PresetRenameDoesNotChangeExistingCatalogDefinitions()
     {
         var database = new TestLocationDatabase();
         var presets = database.OpenCollection(PresetCollection);
@@ -251,7 +265,35 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     }
 
     [Fact]
-    public async Task CatalogDefinitionNameTakesPrecedenceOverItemSnapshot()
+    public async Task ResolvesScalarReferencesAgainstImportedDefinitionArrays()
+    {
+        var database = new TestLocationDatabase();
+        var service = new TestCatalogCollection();
+        var repository = service.Repository();
+        using var definitionsJson = JsonDocument.Parse("""
+            [{"id":"loc-garage","name":"Archive","isGeographic":true,"address":"Gedimino 9"}]
+            """);
+        repository.SetProperties(new PropertiesCollection
+        {
+            [LocationDefinitions.PropertyKey] = definitionsJson.RootElement.Clone()
+        });
+        repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File)
+        {
+            Properties = new PropertiesCollection { [LocationReference.PropertyKey] = "loc-garage" }
+        });
+        var plugin = CreatePlugin(database, service);
+        var column = Assert.Single(plugin.GetDetailsColumns());
+
+        Assert.Equal("Archive", column.SelectValue(repository.GetRecord("file")!));
+        var choice = Assert.Single(plugin.GetLocationChoices(repository.Id));
+        Assert.Equal("loc-garage", choice.Id);
+        Assert.Equal("Archive", choice.Name);
+        Assert.Equal("Gedimino 9", choice.Snapshot.Address);
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task CatalogDefinitionNameTakesPrecedenceOverLegacyItemSnapshot()
     {
         var database = new TestLocationDatabase();
         var service = new TestCatalogCollection();
@@ -370,10 +412,13 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         Assert.InRange(Encoding.UTF8.GetByteCount(choice.Snapshot.SourceId!), 1, 240);
 
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("file")!]));
-        var updated = Assert.IsType<ItemLocation>(
-            repository.GetRecord("file")!.Properties[ItemLocation.PropertyKey]);
-        Assert.Equal(choice.Snapshot.SourceId, updated.SourceId);
-        Assert.InRange(Encoding.UTF8.GetByteCount(updated.SourceId!), 1, 240);
+        var updated = Assert.IsType<LocationReference>(
+            repository.GetRecord("file")!.Properties[LocationReference.PropertyKey]);
+        Assert.Equal(choice.Snapshot.SourceId, updated.Id);
+        Assert.InRange(Encoding.UTF8.GetByteCount(updated.Id), 1, 240);
+        var definition = Assert.Single(Assert.IsType<LocationDefinitions>(
+            repository.Properties[LocationDefinitions.PropertyKey]));
+        Assert.Equal(updated.Id, definition.Id);
     }
 
     [Fact]

@@ -27,7 +27,7 @@ using SkyCD.SDK.Models;
 
 namespace SkyCD.Plugin.Feature.Locations;
 
-/// <summary>Manages reusable location presets and item location snapshots.</summary>
+/// <summary>Manages reusable location presets, catalog location definitions and item references.</summary>
 public sealed class LocationsPlugin :
     ICatalogFeaturePluginCapability,
     IPluginConfigurationCapability,
@@ -91,6 +91,7 @@ public sealed class LocationsPlugin :
     public IDictionary<string, Type> ItemPropertyModels { get; } =
         new Dictionary<string, Type>(StringComparer.Ordinal)
         {
+            [LocationReference.PropertyKey] = typeof(LocationReference),
             [ItemLocation.PropertyKey] = typeof(ItemLocation)
         };
 
@@ -186,7 +187,7 @@ public sealed class LocationsPlugin :
         new(AssignLocationCommandId, GetText(LocationsKeys.AssignLocation), 60),
         new(ClearLocationCommandId, GetText(LocationsKeys.ClearLocation), 61)
         {
-            AppliesTo = entry => entry.Properties.ContainsKey(ItemLocation.PropertyKey)
+            AppliesTo = HasDirectLocation
         }
     ];
 
@@ -250,7 +251,7 @@ public sealed class LocationsPlugin :
         }
 
         foreach (var location in records
-                     .Select(ReadDirectLocation)
+                     .Select(record => ReadDirectLocation(record, catalogLocations))
                      .Where(static location => location is not null)
                      .Select(static location => location!)
                      .Where(location => string.IsNullOrWhiteSpace(location.SourceId) ||
@@ -342,7 +343,7 @@ public sealed class LocationsPlugin :
         var locations = LoadLocations(repository);
         var choices = GetLocationChoices(repository.Items.ToList(), locations);
         var selectedId = entries
-            .Select(entry => ReadDirectLocation(entry)?.SourceId)
+            .Select(entry => ReadDirectLocation(entry, locations)?.SourceId)
             .FirstOrDefault(static id => !string.IsNullOrWhiteSpace(id));
         var choice = await ChooseLocationAsync(choices, selectedId);
         if (choice is null)
@@ -382,7 +383,7 @@ public sealed class LocationsPlugin :
         foreach (var entry in entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (await SetEntryLocationAsync(repository, entry.Id, snapshot, cancellationToken) > 0)
+            if (await SetEntryLocationAsync(repository, entry.Id, snapshot.SourceId, cancellationToken) > 0)
             {
                 changed = true;
             }
@@ -410,7 +411,7 @@ public sealed class LocationsPlugin :
         foreach (var entry in entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!entry.Properties.ContainsKey(ItemLocation.PropertyKey))
+            if (!HasDirectLocation(entry))
             {
                 continue;
             }
@@ -430,13 +431,15 @@ public sealed class LocationsPlugin :
     }
 
     private static Task<int> SetEntryLocationAsync(ICatalog repository, string entryId,
-        ItemLocation? location, CancellationToken cancellationToken)
+        string? locationId, CancellationToken cancellationToken)
     {
         var targetId = entryId;
+        var reference = locationId is null ? null : new LocationReference { Id = locationId };
         return repository.Items
             .Where(record => record.Id == targetId)
-            .ExecuteUpdateAsync(setters =>
-                setters.SetProperty(record => record.Properties[ItemLocation.PropertyKey], location),
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(record => record.Properties[LocationReference.PropertyKey], reference)
+                .SetProperty(record => record.Properties[ItemLocation.PropertyKey], null),
                 cancellationToken);
     }
 
@@ -498,7 +501,7 @@ public sealed class LocationsPlugin :
                 break;
             }
 
-            if (ReadDirectLocation(current) is { } direct)
+            if (ReadDirectLocation(current, snapshot.Locations) is { } direct)
             {
                 return ResolveItemName(direct, snapshot.Locations);
             }
@@ -530,10 +533,30 @@ public sealed class LocationsPlugin :
         return string.IsNullOrEmpty(name) ? null : name;
     }
 
-    private static ItemLocation? ReadDirectLocation(CatalogItem entry) =>
-        entry.Properties.TryGetValue(ItemLocation.PropertyKey, out var raw) && !IsProtected(raw)
+    private static bool HasDirectLocation(CatalogItem entry) =>
+        entry.Properties.ContainsKey(LocationReference.PropertyKey) ||
+        entry.Properties.ContainsKey(ItemLocation.PropertyKey);
+
+    private static ItemLocation? ReadDirectLocation(CatalogItem entry,
+        IReadOnlyDictionary<string, ItemLocation>? definitions = null)
+    {
+        var snapshot = entry.Properties.TryGetValue(ItemLocation.PropertyKey, out var raw) && !IsProtected(raw)
             ? ItemLocation.Read(raw)
             : null;
+        if (!entry.Properties.TryGetValue(LocationReference.PropertyKey, out var referenceValue) ||
+            IsProtected(referenceValue) ||
+            !LocationReference.TryParse(referenceValue, out var reference))
+        {
+            return snapshot;
+        }
+
+        if (definitions is not null && definitions.TryGetValue(reference.Id, out var definition))
+        {
+            return definition;
+        }
+
+        return snapshot is null ? new ItemLocation { SourceId = reference.Id } : snapshot with { SourceId = reference.Id };
+    }
 
     private static bool IsProtected(object? value) =>
         value is string text && text.StartsWith(ProtectedPrefix, StringComparison.Ordinal);
