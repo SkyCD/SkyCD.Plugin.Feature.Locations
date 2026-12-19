@@ -41,10 +41,10 @@ internal sealed class TestCatalogService : ICatalogService
 
 internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItemsCollection
 {
-    private readonly Dictionary<string, CatalogRecord> records = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CatalogItem> records = new(StringComparer.Ordinal);
     private readonly object gate = new();
     private PropertiesCollection properties = new();
-    private IQueryable<CatalogRecord>? query;
+    private IQueryable<CatalogItem>? query;
 
     public string Id { get; } = id;
 
@@ -61,7 +61,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
         }
     }
 
-    internal CatalogRecord? GetRecord(string entryId)
+    internal CatalogItem? GetRecord(string entryId)
     {
         lock (gate)
         {
@@ -69,7 +69,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
         }
     }
 
-    internal void Seed(CatalogRecord record)
+    internal void Seed(CatalogItem record)
     {
         lock (gate)
         {
@@ -97,7 +97,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
         }
     }
 
-    private IQueryable<CatalogRecord> Queryable
+    private IQueryable<CatalogItem> Queryable
     {
         get
         {
@@ -108,19 +108,19 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
         }
     }
 
-    public Type ElementType => typeof(CatalogRecord);
+    public Type ElementType => typeof(CatalogItem);
     public Expression Expression => Queryable.Expression;
     public IQueryProvider Provider => Queryable.Provider;
-    public IEnumerator<CatalogRecord> GetEnumerator() => Queryable.GetEnumerator();
+    public IEnumerator<CatalogItem> GetEnumerator() => Queryable.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    private IQueryable<CatalogRecord> CreateQuery()
+    private IQueryable<CatalogItem> CreateQuery()
     {
         var inner = records.Values.ToArray().AsQueryable();
-        return new UpdatingQueryable<CatalogRecord>(new UpdatingQueryProvider(inner.Provider, this), inner.Expression);
+        return new UpdatingQueryable<CatalogItem>(new UpdatingQueryProvider(inner.Provider, this), inner.Expression);
     }
 
-    public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogRecord> documents,
+    public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogItem> documents,
         CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task SaveAsync(CancellationToken cancellationToken = default)
@@ -129,7 +129,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
         return Task.CompletedTask;
     }
 
-    public Task UpsertAsync(ICatalogMediaToken token, CatalogRecord record,
+    public Task UpsertAsync(ICatalogMediaToken token, CatalogItem record,
         CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId,
@@ -141,7 +141,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
 
     private Task<int> ApplyUpdate(MethodCallExpression call, IQueryProvider inner)
     {
-        var matching = inner.CreateQuery<CatalogRecord>(call.Arguments[0]).Cast<CatalogRecord>().ToList();
+        var matching = inner.CreateQuery<CatalogItem>(call.Arguments[0]).Cast<CatalogItem>().ToList();
         if (call.Arguments[1] is not ConstantExpression { Value: IEnumerable assignments })
         {
             throw new NotSupportedException("Expected update assignments.");

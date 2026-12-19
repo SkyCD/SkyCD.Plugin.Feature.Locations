@@ -79,7 +79,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         });
         var service = new TestCatalogService();
         var repository = service.Repository();
-        repository.Seed(new CatalogRecord("file", "File", CatalogRecordKind.File));
+        repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File));
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single(option => option.Name == "Garage")));
         var changed = 0;
@@ -145,7 +145,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         SeedPreset(database, "attic", "Attic");
         var service = new TestCatalogService();
         var repository = service.Repository();
-        repository.Seed(new CatalogRecord("one", "One", CatalogRecordKind.File)
+        repository.Seed(new CatalogItem("one", "One", CatalogItemKind.File)
         {
             Properties = new PropertiesCollection
             {
@@ -157,7 +157,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
                 }
             }
         });
-        repository.Seed(new CatalogRecord("two", "Two", CatalogRecordKind.File));
+        repository.Seed(new CatalogItem("two", "Two", CatalogItemKind.File));
         var targetName = "Office";
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single(option => option.Name == targetName)));
@@ -192,9 +192,9 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         SeedPreset(database, "workshop", "Workshop", null);
         var service = new TestCatalogService();
         var repository = service.Repository();
-        repository.Seed(new CatalogRecord("folder", "Folder", CatalogRecordKind.Folder));
-        repository.Seed(new CatalogRecord("child", "Child", CatalogRecordKind.File) { ParentId = "folder" });
-        repository.Seed(new CatalogRecord("grandchild", "Grandchild", CatalogRecordKind.File) { ParentId = "child" });
+        repository.Seed(new CatalogItem("folder", "Folder", CatalogItemKind.Folder));
+        repository.Seed(new CatalogItem("child", "Child", CatalogItemKind.File) { ParentId = "folder" });
+        repository.Seed(new CatalogItem("grandchild", "Grandchild", CatalogItemKind.File) { ParentId = "child" });
         var selectedName = "Garage";
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single(option => option.Name == selectedName)));
@@ -230,7 +230,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         SeedPreset(database, "garage", "Garage", new LocationGeography("High Street 1", null, null));
         var service = new TestCatalogService();
         var repository = service.Repository();
-        repository.Seed(new CatalogRecord("file", "File", CatalogRecordKind.File));
+        repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File));
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single(option => option.Name == "Garage")));
         var column = Assert.Single(plugin.GetDetailsColumns());
@@ -268,7 +268,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
                 }
             }
         });
-        repository.Seed(new CatalogRecord("file", "File", CatalogRecordKind.File)
+        repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File)
         {
             Properties = new PropertiesCollection
             {
@@ -331,7 +331,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var service = new TestCatalogService();
         var plugin = CreatePlugin(database, service);
         var temporary = Assert.IsType<TestCatalogRepository>(service.CreateTemporaryCatalog());
-        temporary.Seed(new CatalogRecord("file", "File", CatalogRecordKind.File)
+        temporary.Seed(new CatalogItem("file", "File", CatalogItemKind.File)
         {
             Properties = new PropertiesCollection
             {
@@ -359,7 +359,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         SeedPreset(database, "long", name);
         var service = new TestCatalogService();
         var repository = service.Repository();
-        repository.Seed(new CatalogRecord("file", "File", CatalogRecordKind.File));
+        repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File));
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single()));
 
@@ -384,7 +384,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var changed = 0;
         plugin.DataChanged += (_, _) => changed++;
 
-        Assert.False(await plugin.ExecuteEntryCommandAsync("missing", new CatalogRecord("file", "File", CatalogRecordKind.File)));
+        Assert.False(await plugin.ExecuteEntryCommandAsync("missing", new CatalogItem("file", "File", CatalogItemKind.File)));
 
         using var page = await plugin.CreatePageAsync(new SkyCD.SDK.Capabilities.Configuration.PluginConfigurationRequest
         {

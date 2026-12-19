@@ -30,7 +30,7 @@ public sealed class LocationsPluginTests : IDisposable
     public void ContributesTheProjectedLocationToColumnAndSearch()
     {
         var plugin = CreatePlugin(new TestLocationDatabase());
-        var mapped = new CatalogRecord("file", "File", CatalogRecordKind.File)
+        var mapped = new CatalogItem("file", "File", CatalogItemKind.File)
         {
             Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {

@@ -156,7 +156,7 @@ public sealed class LocationsPlugin :
             descriptor.ConfigurationId.Equals(configurationId, StringComparison.OrdinalIgnoreCase));
 
     /// <inheritdoc />
-    public IReadOnlyList<EntryDecoration> GetEntryDecorations(IReadOnlyList<CatalogRecord> entries) => [];
+    public IReadOnlyList<EntryDecoration> GetEntryDecorations(IReadOnlyList<CatalogItem> entries) => [];
 
     /// <inheritdoc />
     public IReadOnlyList<DetailsColumnContribution> GetDetailsColumns() =>
@@ -189,12 +189,12 @@ public sealed class LocationsPlugin :
     ];
 
     /// <inheritdoc />
-    public Task<bool> ExecuteEntryCommandAsync(string commandId, CatalogRecord entry,
+    public Task<bool> ExecuteEntryCommandAsync(string commandId, CatalogItem entry,
         CancellationToken cancellationToken = default) =>
         ExecuteEntryCommandAsync(commandId, [entry], cancellationToken);
 
     /// <inheritdoc />
-    public async Task<bool> ExecuteEntryCommandAsync(string commandId, IReadOnlyList<CatalogRecord> entries,
+    public async Task<bool> ExecuteEntryCommandAsync(string commandId, IReadOnlyList<CatalogItem> entries,
         CancellationToken cancellationToken = default)
     {
         if (entries.Count == 0)
@@ -234,7 +234,7 @@ public sealed class LocationsPlugin :
         }
     }
 
-    private IReadOnlyList<LocationPickerOption> GetLocationChoices(IReadOnlyList<CatalogRecord> records,
+    private IReadOnlyList<LocationPickerOption> GetLocationChoices(IReadOnlyList<CatalogItem> records,
         IReadOnlyDictionary<string, ItemLocation> catalogLocations)
     {
         var choices = new List<LocationPickerOption>();
@@ -327,7 +327,7 @@ public sealed class LocationsPlugin :
         takenIds.Add(id!);
     }
 
-    internal async Task<bool> AssignLocationAsync(IReadOnlyList<CatalogRecord> entries,
+    internal async Task<bool> AssignLocationAsync(IReadOnlyList<CatalogItem> entries,
         CancellationToken cancellationToken = default)
     {
         if (entries.Count == 0 || catalogService is null)
@@ -394,7 +394,7 @@ public sealed class LocationsPlugin :
         return changed;
     }
 
-    internal async Task<bool> ClearLocationAsync(IReadOnlyList<CatalogRecord> entries,
+    internal async Task<bool> ClearLocationAsync(IReadOnlyList<CatalogItem> entries,
         CancellationToken cancellationToken = default)
     {
         if (entries.Count == 0 || catalogService is null)
@@ -438,7 +438,7 @@ public sealed class LocationsPlugin :
                 cancellationToken);
     }
 
-    private string? EffectiveLocationName(CatalogRecord entry)
+    private string? EffectiveLocationName(CatalogItem entry)
     {
         if (catalogService is not null)
         {
@@ -455,7 +455,7 @@ public sealed class LocationsPlugin :
         }
 
         return ResolveEffectiveName(entry, new ResolutionSnapshot(string.Empty, DateTime.MinValue,
-            new Dictionary<string, CatalogRecord>(StringComparer.Ordinal),
+            new Dictionary<string, CatalogItem>(StringComparer.Ordinal),
             new Dictionary<string, ItemLocation>(StringComparer.Ordinal)));
     }
 
@@ -485,7 +485,7 @@ public sealed class LocationsPlugin :
         return snapshot;
     }
 
-    private static string? ResolveEffectiveName(CatalogRecord entry, ResolutionSnapshot snapshot)
+    private static string? ResolveEffectiveName(CatalogItem entry, ResolutionSnapshot snapshot)
     {
         var current = entry;
         var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -528,7 +528,7 @@ public sealed class LocationsPlugin :
         return string.IsNullOrEmpty(name) ? null : name;
     }
 
-    private static ItemLocation? ReadDirectLocation(CatalogRecord entry) =>
+    private static ItemLocation? ReadDirectLocation(CatalogItem entry) =>
         entry.Properties.TryGetValue(ItemLocation.PropertyKey, out var raw) && !IsProtected(raw)
             ? ItemLocation.Read(raw)
             : null;
@@ -568,6 +568,6 @@ public sealed class LocationsPlugin :
     private sealed record ResolutionSnapshot(
         string CatalogId,
         DateTime CreatedAtUtc,
-        IReadOnlyDictionary<string, CatalogRecord> Records,
+        IReadOnlyDictionary<string, CatalogItem> Records,
         IReadOnlyDictionary<string, ItemLocation> Locations);
 }
