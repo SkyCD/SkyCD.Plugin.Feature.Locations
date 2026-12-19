@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -31,8 +30,7 @@ public sealed class LocationsPlugin :
     ICatalogFeaturePluginCapability,
     IPluginConfigurationCapability,
     ICatalogPropertyModelProvider,
-    ICatalogMetadataProvider,
-    ICatalogImportPluginCapability
+    ICatalogMetadataProvider
 {
     private const string OptionsPageId = "locations";
     private const string ColumnKey = "location";
@@ -285,27 +283,6 @@ public sealed class LocationsPlugin :
         };
     }
 
-    /// <inheritdoc />
-    public Task<ImportOutcome?> OnCatalogImportedAsync(IReadOnlyList<CatalogRecord> entries,
-        IReadOnlyDictionary<string, JsonElement> metadata, string catalogId,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(entries);
-        ArgumentNullException.ThrowIfNull(metadata);
-        ArgumentException.ThrowIfNullOrWhiteSpace(catalogId);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var parsed = TryReadMetadata(metadata);
-        if (parsed is null)
-        {
-            return Task.FromResult<ImportOutcome?>(null);
-        }
-
-        definitions.Replace(catalogId, parsed);
-        NotifyDataChanged();
-        return Task.FromResult<ImportOutcome?>(new ImportOutcome([], 0));
-    }
-
     internal IReadOnlyList<LocationPickerOption> GetLocationChoices(string catalogId)
     {
         var locations = definitions.Read(catalogId);
@@ -421,38 +398,6 @@ public sealed class LocationsPlugin :
             .ExecuteUpdateAsync(setters =>
                 setters.SetProperty(record => record.Properties[ItemLocation.PropertyKey], location),
                 cancellationToken);
-    }
-
-    private static IReadOnlyList<LocationDefinition>? TryReadMetadata(
-        IReadOnlyDictionary<string, JsonElement> metadata)
-    {
-        if (!TryGetMetadataSection(metadata, out var section))
-        {
-            return null;
-        }
-
-        return LocationDefinition.ParseMetadata(section);
-    }
-
-    private static bool TryGetMetadataSection(IReadOnlyDictionary<string, JsonElement> metadata,
-        out JsonElement section)
-    {
-        if (metadata.TryGetValue(MetadataSectionName, out section))
-        {
-            return true;
-        }
-
-        foreach (var pair in metadata)
-        {
-            if (string.Equals(pair.Key, MetadataSectionName, StringComparison.OrdinalIgnoreCase))
-            {
-                section = pair.Value;
-                return true;
-            }
-        }
-
-        section = default;
-        return false;
     }
 
     private static bool MergeDefinitionsFromEntries(Dictionary<string, LocationDefinition> locations,
