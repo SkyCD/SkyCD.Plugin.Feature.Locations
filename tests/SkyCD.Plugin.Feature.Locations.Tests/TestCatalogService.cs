@@ -56,7 +56,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
         {
             lock (gate)
             {
-                return new PropertiesCollection(properties);
+                return properties;
             }
         }
     }
@@ -123,16 +123,9 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
     public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogRecord> documents,
         CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public Task SavePropertiesAsync(PropertiesCollection saved,
-        CancellationToken cancellationToken = default)
+    public Task SaveAsync(CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(saved);
         cancellationToken.ThrowIfCancellationRequested();
-        lock (gate)
-        {
-            properties = new PropertiesCollection(saved);
-        }
-
         return Task.CompletedTask;
     }
 

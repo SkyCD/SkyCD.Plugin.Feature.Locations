@@ -371,11 +371,8 @@ public sealed class LocationsPlugin :
                 .OrderBy(static item => item.Name, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(static item => item.SourceId, StringComparer.Ordinal)
                 .Select(LocationDefinition.FromItemLocation));
-            var properties = new PropertiesCollection(repository.Properties)
-            {
-                [LocationDefinitions.PropertyKey] = updatedDefinitions
-            };
-            await repository.SavePropertiesAsync(properties, cancellationToken);
+            repository.Properties[LocationDefinitions.PropertyKey] = updatedDefinitions;
+            await repository.SaveAsync(cancellationToken);
         }
 
         var snapshot = location;
