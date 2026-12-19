@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI.Localization"
+        xmlns:models="clr-namespace:SkyCD.Plugin.Feature.Locations.Models"
+        x:Class="SkyCD.Plugin.Feature.Locations.Views.LocationPickerWindow"
+        Width="380" Height="360" CanResize="False" Classes="compact"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource SkyInsetLg}" RowSpacing="{DynamicResource SkySpaceSm}">
+        <TextBlock x:Name="EmptyText" Classes="caption" TextWrapping="Wrap"
+                   Text="{i18n:Translate {x:Static models:LocationsKeys.NoLocations}, Namespace={x:Static models:LocationsKeys.Namespace}}" />
+        <ListBox Grid.Row="1" x:Name="ChoicesList" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                 SelectionChanged="OnSelectionChanged" DoubleTapped="OnChoicesDoubleTapped">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="models:LocationPickerOption">
+                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource SkySpaceSm}">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource SkySpaceSm}">
+                <Button x:Name="SelectButton" Classes="text-action" IsDefault="True"
+                        Click="OnSelectClicked" Content="{i18n:Translate core.common.ok}" />
+                <Button Classes="text-action" IsCancel="True"
+                        Click="OnCancelClicked" Content="{i18n:Translate core.common.cancel}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

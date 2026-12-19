@@ -17,6 +17,12 @@ dialog:
   delete_location:
     title: Delete location preset
     confirm: Delete the location preset “{0}” when you save Options? Catalog entries keep their assigned locations.
+  location_picker:
+    title: Assign location
+menu:
+  catalog:
+    assign_location: Assign location…
+    clear_location: Clear location
 window:
   locations:
     title: Location presets
@@ -44,6 +50,8 @@ message:
   location:
     name_required: Enter a location name.
     save_failed: Could not save the location changes.
+  location_picker:
+    empty: No locations are available. Add a location preset in Options first.
 
 exceptions:
   sky_cd:

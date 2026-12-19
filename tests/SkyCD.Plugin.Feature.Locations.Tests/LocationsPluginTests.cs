@@ -14,6 +14,7 @@ using SkyCD.UI.Dialogs;
 using SkyCD.TestSupport;
 using SkyCD.UI.Localization;
 using Xunit;
+using SkyCD.SDK.Models;
 
 namespace SkyCD.Plugin.Feature.Locations.Tests;
 
@@ -30,18 +31,18 @@ public sealed class LocationsPluginTests : IDisposable
     public void ContributesTheProjectedLocationToColumnAndSearch()
     {
         var plugin = CreatePlugin(new TestLocationDatabase());
-        var mapped = new CatalogRecord("file", "File", CatalogRecordKind.File)
+        var mapped = new CatalogItem("file", "File", CatalogItemKind.File)
         {
             Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
-                [KnownPropertyKeys.ItemLocation] = new ItemLocation { SourceId = "garage", Name = "Garage" }
+                [ItemLocation.PropertyKey] = new ItemLocation { SourceId = "garage", Name = "Garage" }
             }
         };
         var unmapped = mapped with
         {
             Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
-                [KnownPropertyKeys.ItemLocation] = new ItemLocation { SourceId = "unresolved" }
+                [ItemLocation.PropertyKey] = new ItemLocation { SourceId = "unresolved" }
             }
         };
 

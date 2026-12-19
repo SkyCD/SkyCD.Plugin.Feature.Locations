@@ -17,6 +17,12 @@ dialog:
   delete_location:
     title: Pašalinti vietos šabloną
     confirm: Pašalinti vietos šabloną „{0}“ išsaugojus parinktis? Katalogo įrašų vietos išliks.
+  location_picker:
+    title: Priskirti vietą
+menu:
+  catalog:
+    assign_location: Priskirti vietą…
+    clear_location: Pašalinti vietą
 window:
   locations:
     title: Vietų šablonai
@@ -44,6 +50,8 @@ message:
   location:
     name_required: Įveskite vietos pavadinimą.
     save_failed: Nepavyko išsaugoti vietų pakeitimų.
+  location_picker:
+    empty: Nėra vietų. Pirmiausia pridėkite vietos šabloną parinktyse.
 
 exceptions:
   sky_cd:
