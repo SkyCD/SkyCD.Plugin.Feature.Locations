@@ -91,7 +91,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var changed = 0;
         plugin.DataChanged += (_, _) => changed++;
 
-        var commands = plugin.GetEntryCommands();
+        var commands = plugin.EntryCommands;
         var assign = commands.Single(command => command.CommandId == LocationsPlugin.AssignLocationCommandId);
         var clear = commands.Single(command => command.CommandId == LocationsPlugin.ClearLocationCommandId);
         var entry = repository.GetRecord("file")!;
@@ -124,8 +124,8 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         Assert.Equal("Garage", choice.Name);
         Assert.Equal("High Street 1", choice.Snapshot.Address);
 
-        var column = Assert.Single(plugin.GetDetailsColumns());
-        var field = Assert.Single(plugin.GetAdvancedSearchFields());
+        var column = Assert.Single(plugin.DetailsColumns);
+        var field = Assert.Single(plugin.AdvancedSearchFields);
         Assert.Equal("Garage", column.SelectValue(updated));
         Assert.Equal("Garage", field.SelectValue?.Invoke(updated));
         Assert.True(field.Matches(updated));
@@ -207,7 +207,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var selectedName = "Garage";
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single(option => option.Name == selectedName)));
-        var column = Assert.Single(plugin.GetDetailsColumns());
+        var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("folder")!]));
         Assert.Equal("Garage", column.SelectValue(repository.GetRecord("folder")!));
@@ -242,7 +242,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File));
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single(option => option.Name == "Garage")));
-        var column = Assert.Single(plugin.GetDetailsColumns());
+        var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("file")!]));
         presets.Upsert("garage", new Dictionary<string, object?>(StringComparer.Ordinal)
@@ -279,7 +279,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
             }
         });
         var plugin = CreatePlugin(database, service);
-        var column = Assert.Single(plugin.GetDetailsColumns());
+        var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.Equal("Archive", column.SelectValue(repository.GetRecord("file")!));
         var choice = Assert.Single(plugin.GetLocationChoices(repository.Id));
@@ -320,7 +320,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
             }
         });
         var plugin = CreatePlugin(database, service);
-        var column = Assert.Single(plugin.GetDetailsColumns());
+        var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.Equal("Archive", column.SelectValue(repository.GetRecord("file")!));
         var choice = Assert.Single(plugin.GetLocationChoices(repository.Id));

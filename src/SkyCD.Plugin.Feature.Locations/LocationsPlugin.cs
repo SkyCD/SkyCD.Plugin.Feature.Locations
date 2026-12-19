@@ -161,7 +161,7 @@ public sealed class LocationsPlugin :
     public IReadOnlyList<EntryDecoration> GetEntryDecorations(IReadOnlyList<CatalogItem> entries) => [];
 
     /// <inheritdoc />
-    public IReadOnlyList<DetailsColumnContribution> GetDetailsColumns() =>
+    public IReadOnlyList<DetailsColumnContribution> DetailsColumns =>
     [
         new(
             ColumnKey,
@@ -171,7 +171,7 @@ public sealed class LocationsPlugin :
     ];
 
     /// <inheritdoc />
-    public IReadOnlyList<AdvancedSearchFieldContribution> GetAdvancedSearchFields() =>
+    public IReadOnlyList<AdvancedSearchFieldContribution> AdvancedSearchFields =>
     [
         new(
             ColumnKey,
@@ -181,7 +181,7 @@ public sealed class LocationsPlugin :
     ];
 
     /// <inheritdoc />
-    public IReadOnlyList<EntryCommandContribution> GetEntryCommands() =>
+    public IReadOnlyList<EntryCommandContribution> EntryCommands =>
     [
         new(AssignLocationCommandId, GetText(LocationsKeys.AssignLocation), 60),
         new(ClearLocationCommandId, GetText(LocationsKeys.ClearLocation), 61)
