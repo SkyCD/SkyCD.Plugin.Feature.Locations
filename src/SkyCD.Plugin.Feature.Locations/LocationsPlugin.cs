@@ -286,7 +286,7 @@ public sealed class LocationsPlugin :
     }
 
     /// <inheritdoc />
-    public async Task<ImportOutcome?> OnCatalogImportedAsync(IReadOnlyList<CatalogRecord> entries,
+    public Task<ImportOutcome?> OnCatalogImportedAsync(IReadOnlyList<CatalogRecord> entries,
         IReadOnlyDictionary<string, JsonElement> metadata, string catalogId,
         CancellationToken cancellationToken = default)
     {
@@ -296,81 +296,14 @@ public sealed class LocationsPlugin :
         cancellationToken.ThrowIfCancellationRequested();
 
         var parsed = TryReadMetadata(metadata);
-        var sourceIds = parsed?.Select(static location => location.Id).ToHashSet(StringComparer.Ordinal);
-        var target = parsed is not null
-            ? parsed.ToDictionary(static location => location.Id, StringComparer.Ordinal)
-            : definitions.Read(catalogId);
-        var definitionsChanged = parsed is not null;
-        var additions = false;
-        var updates = new List<(string EntryId, ItemLocation Location)>();
-        var affected = 0;
-        var invalidEntries = new List<string>();
-
-        foreach (var entry in entries)
+        if (parsed is null)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!entry.Properties.TryGetValue(ItemLocation.PropertyKey, out var raw) ||
-                ItemLocation.Read(raw) is not { } item)
-            {
-                continue;
-            }
-
-            affected++;
-            var resolved = BindImportedLocation(item, sourceIds, target, ref additions);
-            if (!Equals(resolved, item))
-            {
-                updates.Add((entry.Id, resolved));
-            }
+            return Task.FromResult<ImportOutcome?>(null);
         }
 
-        if (definitionsChanged || additions)
-        {
-            definitions.Replace(catalogId, target.Values);
-        }
-
-        if (updates.Count > 0 && catalogService is not null)
-        {
-            try
-            {
-                using var repository = catalogService.GetCatalogRepository(catalogId);
-                foreach (var (entryId, location) in updates)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    try
-                    {
-                        await SetEntryLocationAsync(repository, entryId, location, cancellationToken);
-                    }
-                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch (Exception exception)
-                    {
-                        PluginFailure.Publish(GetType(), "import", exception);
-                    }
-                }
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                PluginFailure.Publish(GetType(), "import", exception);
-            }
-        }
-
-        if (parsed is null && affected == 0)
-        {
-            return null;
-        }
-
-        if (definitionsChanged || additions || updates.Count > 0)
-        {
-            NotifyDataChanged();
-        }
-
-        return new ImportOutcome([], affected);
+        definitions.Replace(catalogId, parsed);
+        NotifyDataChanged();
+        return Task.FromResult<ImportOutcome?>(new ImportOutcome([], 0));
     }
 
     internal IReadOnlyList<LocationPickerOption> GetLocationChoices(string catalogId)
@@ -520,45 +453,6 @@ public sealed class LocationsPlugin :
 
         section = default;
         return false;
-    }
-
-    private static ItemLocation BindImportedLocation(ItemLocation item,
-        IReadOnlySet<string>? sourceIds, Dictionary<string, LocationDefinition> target,
-        ref bool additions)
-    {
-        LocationDefinition? location = null;
-        if (item.SourceId is { } sourceId &&
-            sourceIds?.Contains(sourceId) == true &&
-            target.TryGetValue(sourceId, out var byId))
-        {
-            location = byId;
-        }
-
-        if (location is null && item.Name?.Trim() is { Length: > 0 } name)
-        {
-            location = target.Values.FirstOrDefault(existing =>
-                string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase));
-            if (location is null)
-            {
-                var candidate = LocationDefinitionFactory.FromItem(item);
-                location = LocationDefinitionFactory.FromStored(candidate,
-                    LocationDefinitionFactory.BuildLocationId(candidate.Name, target.Values));
-                target[location.Id] = location;
-                additions = true;
-            }
-        }
-
-        if (location is not null)
-        {
-            return location.ToItemLocation();
-        }
-
-        if (item.SourceId is { } unboundId && target.ContainsKey(unboundId))
-        {
-            return item with { SourceId = null };
-        }
-
-        return item;
     }
 
     private static bool MergeDefinitionsFromEntries(Dictionary<string, LocationDefinition> locations,
