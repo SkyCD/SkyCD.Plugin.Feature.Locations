@@ -1,14 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using SkyCD.Plugin.Feature.Locations.Configuration;
-using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Sources;
 using SkyCD.Plugin.Feature.Locations.Storage;
@@ -20,24 +18,21 @@ using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Extensions;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Plugins;
+using SkyCD.SDK.Properties;
 using SkyCD.SDK.Services;
 using SkyCD.UI.Dialogs;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Feature.Locations;
 
-/// <summary>Manages reusable location presets, catalog location definitions and item location assignments.</summary>
+/// <summary>Manages reusable location presets and item location snapshots.</summary>
 public sealed class LocationsPlugin :
     ICatalogFeaturePluginCapability,
     IPluginConfigurationCapability,
-    ICatalogPropertyModelProvider,
-    ICatalogMetadataProvider,
-    ICatalogImportPluginCapability
+    ICatalogPropertyModelProvider
 {
     private const string OptionsPageId = "locations";
     private const string ColumnKey = "location";
-    private const string DefinitionsCollectionName = "location-definitions";
-    private const string MetadataSectionName = "locationDefinitions";
     private const string ProtectedPrefix = "skycd:protected:v1:";
 
     /// <summary>Command id that assigns a location to the selected catalog entries.</summary>
@@ -47,9 +42,6 @@ public sealed class LocationsPlugin :
     public const string ClearLocationCommandId = "locations.clear";
 
     private static readonly TimeSpan ResolutionSnapshotLifetime = TimeSpan.FromMilliseconds(250);
-    private static readonly IReadOnlyDictionary<string, LocationDefinition> EmptyDefinitions =
-        new Dictionary<string, LocationDefinition>(StringComparer.Ordinal);
-
     private static readonly EmbeddedTranslationCatalog Catalogs =
         new(typeof(LocationsPlugin).Assembly, "SkyCD.Plugin.Feature.Locations.Translations.");
 
@@ -58,7 +50,6 @@ public sealed class LocationsPlugin :
     private readonly INetworkAvailability? networkAvailability;
     private readonly ICatalogService? catalogService;
     private readonly LocationStore presets;
-    private readonly LocationDefinitionStore definitions;
     private readonly object snapshotGate = new();
     private ResolutionSnapshot? resolutionSnapshot;
 
@@ -84,42 +75,7 @@ public sealed class LocationsPlugin :
         this.networkAvailability = networkAvailability;
         this.catalogService = catalogService;
         presets = new LocationStore(database.OpenCollection("location-presets"));
-        definitions = new LocationDefinitionStore(
-            database.OpenCollection(DefinitionsCollectionName), LoadLegacyDefinitions);
         translations?.RegisterCatalog(Catalogs);
-    }
-
-    private IReadOnlyList<LocationDefinition> LoadLegacyDefinitions(string catalogId)
-    {
-        if (catalogService is null)
-        {
-            return [];
-        }
-
-        try
-        {
-            using var current = catalogService.GetCatalogRepository();
-            if (!string.Equals(current.Id, catalogId, StringComparison.Ordinal))
-            {
-                return [];
-            }
-
-            var legacy = catalogService.OpenCatalogCollection("locations");
-            if (legacy is null)
-            {
-                return [];
-            }
-
-            return legacy.GetAll()
-                .Select(static record => LocationDefinitionFactory.DecodeDefinitionFields(record.Fields))
-                .Where(static location => location is not null)
-                .Select(static location => location!)
-                .ToArray();
-        }
-        catch (Exception)
-        {
-            return [];
-        }
     }
 
     internal Task<LocationSearchResult[]> FindAddressAsync(string address, string city, string countryCode,
@@ -130,10 +86,17 @@ public sealed class LocationsPlugin :
     public event EventHandler? DataChanged;
 
     /// <inheritdoc />
-    public IDictionary<string, Type> PropertyModels { get; } =
+    public IDictionary<string, Type> ItemPropertyModels { get; } =
         new Dictionary<string, Type>(StringComparer.Ordinal)
         {
             [ItemLocation.PropertyKey] = typeof(ItemLocation)
+        };
+
+    /// <inheritdoc />
+    public IDictionary<string, Type> CatalogPropertyModels { get; } =
+        new Dictionary<string, Type>(StringComparer.Ordinal)
+        {
+            [LocationDefinitions.PropertyKey] = typeof(LocationDefinitions)
         };
 
     /// <inheritdoc />
@@ -252,80 +215,116 @@ public sealed class LocationsPlugin :
         return false;
     }
 
-    /// <inheritdoc />
-    public IReadOnlyDictionary<string, object?> GetCatalogMetadata(string catalogId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(catalogId);
-        var locations = definitions.Read(catalogId);
-        if (catalogService is not null)
-        {
-            try
-            {
-                using var repository = catalogService.GetCatalogRepository(catalogId);
-                var records = repository.QueryDocuments().ToList();
-                if (MergeDefinitionsFromEntries(locations, records))
-                {
-                    definitions.Replace(catalogId, locations.Values);
-                }
-            }
-            catch (Exception)
-            {
-                // Export still carries the definitions the plugin already knows.
-            }
-        }
-
-        var metadata = locations.Values
-            .OrderBy(static location => location.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(static location => location.Id, StringComparer.Ordinal)
-            .Select(static location => location.ToMetadata())
-            .ToArray();
-        return new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            [MetadataSectionName] = metadata
-        };
-    }
-
-    /// <inheritdoc />
-    public Task<ImportOutcome?> OnCatalogImportedAsync(IReadOnlyList<CatalogRecord> entries,
-        IReadOnlyDictionary<string, JsonElement> metadata, string catalogId,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(entries);
-        ArgumentNullException.ThrowIfNull(metadata);
-        ArgumentException.ThrowIfNullOrWhiteSpace(catalogId);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var parsed = TryReadMetadata(metadata);
-        if (parsed is null)
-        {
-            return Task.FromResult<ImportOutcome?>(null);
-        }
-
-        definitions.Replace(catalogId, parsed);
-        NotifyDataChanged();
-        return Task.FromResult<ImportOutcome?>(new ImportOutcome([], 0));
-    }
-
     internal IReadOnlyList<LocationPickerOption> GetLocationChoices(string catalogId)
     {
-        var locations = definitions.Read(catalogId);
-        var choices = locations.Values
-            .OrderBy(static location => location.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(static location => location.Id, StringComparer.Ordinal)
-            .Select(static location => new LocationPickerOption(location.Id, location.Name, location))
-            .ToList();
-        var names = choices.Select(static choice => choice.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (catalogService is null)
+        {
+            return GetLocationChoices([], new Dictionary<string, ItemLocation>(StringComparer.Ordinal));
+        }
+
+        try
+        {
+            using var repository = catalogService.GetCatalogRepository(catalogId);
+            return GetLocationChoices(repository.Items.QueryDocuments().ToList(),
+                LoadLocations(repository));
+        }
+        catch (Exception)
+        {
+            return GetLocationChoices([], new Dictionary<string, ItemLocation>(StringComparer.Ordinal));
+        }
+    }
+
+    private IReadOnlyList<LocationPickerOption> GetLocationChoices(IReadOnlyList<CatalogRecord> records,
+        IReadOnlyDictionary<string, ItemLocation> catalogLocations)
+    {
+        var choices = new List<LocationPickerOption>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var takenIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var location in catalogLocations.Values
+                     .OrderBy(static location => location.Name, StringComparer.OrdinalIgnoreCase)
+                     .ThenBy(static location => location.SourceId, StringComparer.Ordinal))
+        {
+            AddSnapshotChoice(choices, names, takenIds, location);
+        }
+
+        foreach (var location in records
+                     .Select(ReadDirectLocation)
+                     .Where(static location => location is not null)
+                     .Select(static location => location!)
+                     .Where(location => string.IsNullOrWhiteSpace(location.SourceId) ||
+                         !catalogLocations.ContainsKey(location.SourceId.Trim()))
+                     .OrderBy(static location => location.Name, StringComparer.OrdinalIgnoreCase)
+                     .ThenBy(static location => location.SourceId, StringComparer.Ordinal))
+        {
+            AddSnapshotChoice(choices, names, takenIds, location);
+        }
+
         foreach (var preset in presets.Read().Values
                      .OrderBy(static location => location.Name, StringComparer.OrdinalIgnoreCase))
         {
-            var definition = LocationDefinitionFactory.FromPreset(preset);
-            if (definition.Name.Length > 0 && names.Add(definition.Name))
+            var name = preset.Name.Trim();
+            if (name.Length == 0 || names.Contains(name))
             {
-                choices.Add(new LocationPickerOption($"preset:{preset.Id}", definition.Name, preset: preset));
+                continue;
             }
+
+            var sourceId = LocationSnapshotFactory.BuildLocationId(name, takenIds);
+            var snapshot = LocationSnapshotFactory.FromPreset(preset, sourceId);
+            choices.Add(new LocationPickerOption($"preset:{preset.Id}", name, snapshot));
+            names.Add(name);
+            takenIds.Add(sourceId);
         }
 
         return choices.OrderBy(static choice => choice.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    private Dictionary<string, ItemLocation> LoadLocations(ICatalogRepository repository)
+    {
+        var locations = new Dictionary<string, ItemLocation>(StringComparer.Ordinal);
+        foreach (var definition in ReadCatalogDefinitions(repository.Properties))
+        {
+            if (LocationSnapshotFactory.IsValidId(definition.Id) && !string.IsNullOrWhiteSpace(definition.Name))
+            {
+                locations.TryAdd(definition.Id, definition.ToItemLocation());
+            }
+        }
+
+        return locations;
+    }
+
+    private static LocationDefinitions ReadCatalogDefinitions(PropertiesCollection properties)
+    {
+        if (!properties.TryGetValue(LocationDefinitions.PropertyKey, out var stored) || stored is null)
+        {
+            return new LocationDefinitions();
+        }
+
+        if (stored is LocationDefinitions definitions)
+        {
+            return new LocationDefinitions(definitions);
+        }
+
+        return LocationDefinitions.TryParse(stored, out var parsed) ? parsed : new LocationDefinitions();
+    }
+
+    private static void AddSnapshotChoice(List<LocationPickerOption> choices, HashSet<string> names,
+        HashSet<string> takenIds, ItemLocation location)
+    {
+        var name = location.Name?.Trim();
+        if (string.IsNullOrEmpty(name) || !names.Add(name))
+        {
+            return;
+        }
+
+        var id = location.SourceId?.Trim();
+        if (!LocationSnapshotFactory.IsValidId(id))
+        {
+            id = LocationSnapshotFactory.BuildLocationId(name, takenIds);
+            location = LocationSnapshotFactory.WithSourceId(location, id);
+        }
+
+        choices.Add(new LocationPickerOption(id!, name, location));
+        takenIds.Add(id!);
     }
 
     internal async Task<bool> AssignLocationAsync(IReadOnlyList<CatalogRecord> entries,
@@ -338,8 +337,8 @@ public sealed class LocationsPlugin :
 
         cancellationToken.ThrowIfCancellationRequested();
         using var repository = catalogService.GetCatalogRepository();
-        var catalogId = repository.Id;
-        var choices = GetLocationChoices(catalogId);
+        var locations = LoadLocations(repository);
+        var choices = GetLocationChoices(repository.Items.QueryDocuments().ToList(), locations);
         var selectedId = entries
             .Select(entry => ReadDirectLocation(entry)?.SourceId)
             .FirstOrDefault(static id => !string.IsNullOrWhiteSpace(id));
@@ -349,19 +348,38 @@ public sealed class LocationsPlugin :
             return false;
         }
 
-        var definition = choice.Definition;
-        if (definition is null && choice.Preset is { } preset)
+        var name = choice.Name.Trim();
+        var location = locations.Values.FirstOrDefault(existing =>
+            string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (location is null)
         {
-            definition = definitions.GetOrCreate(catalogId, LocationDefinitionFactory.FromPreset(preset));
+            var sourceId = LocationSnapshotFactory.IsValidId(choice.Snapshot.SourceId)
+                ? choice.Snapshot.SourceId!
+                : LocationSnapshotFactory.BuildLocationId(name, locations.Keys);
+            location = LocationSnapshotFactory.WithSourceId(choice.Snapshot, sourceId) with { Name = name };
+            locations[sourceId] = location;
         }
 
-        if (definition is null)
+        var catalogDefinitions = ReadCatalogDefinitions(repository.Properties);
+        var catalogIds = catalogDefinitions.Select(static definition => definition.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        var definitionsChanged = locations.Count != catalogDefinitions.Count ||
+            locations.Keys.Any(id => !catalogIds.Contains(id));
+        if (definitionsChanged)
         {
-            return false;
+            var updatedDefinitions = new LocationDefinitions(locations.Values
+                .OrderBy(static item => item.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(static item => item.SourceId, StringComparer.Ordinal)
+                .Select(LocationDefinition.FromItemLocation));
+            var properties = new PropertiesCollection(repository.Properties)
+            {
+                [LocationDefinitions.PropertyKey] = updatedDefinitions
+            };
+            await repository.SavePropertiesAsync(properties, cancellationToken);
         }
 
-        var snapshot = definition.ToItemLocation();
-        var changed = false;
+        var snapshot = location;
+        var changed = definitionsChanged;
         foreach (var entry in entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -416,85 +434,11 @@ public sealed class LocationsPlugin :
         ItemLocation? location, CancellationToken cancellationToken)
     {
         var targetId = entryId;
-        return repository.QueryDocuments()
+        return repository.Items.QueryDocuments()
             .Where(record => record.Id == targetId)
             .ExecuteUpdateAsync(setters =>
                 setters.SetProperty(record => record.Properties[ItemLocation.PropertyKey], location),
                 cancellationToken);
-    }
-
-    private static IReadOnlyList<LocationDefinition>? TryReadMetadata(
-        IReadOnlyDictionary<string, JsonElement> metadata)
-    {
-        if (!TryGetMetadataSection(metadata, out var section))
-        {
-            return null;
-        }
-
-        return LocationDefinition.ParseMetadata(section);
-    }
-
-    private static bool TryGetMetadataSection(IReadOnlyDictionary<string, JsonElement> metadata,
-        out JsonElement section)
-    {
-        if (metadata.TryGetValue(MetadataSectionName, out section))
-        {
-            return true;
-        }
-
-        foreach (var pair in metadata)
-        {
-            if (string.Equals(pair.Key, MetadataSectionName, StringComparison.OrdinalIgnoreCase))
-            {
-                section = pair.Value;
-                return true;
-            }
-        }
-
-        section = default;
-        return false;
-    }
-
-    private static bool MergeDefinitionsFromEntries(Dictionary<string, LocationDefinition> locations,
-        IReadOnlyList<CatalogRecord> records)
-    {
-        var changed = false;
-        foreach (var record in records)
-        {
-            if (!record.Properties.TryGetValue(ItemLocation.PropertyKey, out var raw) ||
-                ItemLocation.Read(raw) is not { } item)
-            {
-                continue;
-            }
-
-            var sourceId = item.SourceId?.Trim();
-            if (!string.IsNullOrEmpty(sourceId) && locations.ContainsKey(sourceId))
-            {
-                continue;
-            }
-
-            var name = item.Name?.Trim();
-            if (string.IsNullOrEmpty(name))
-            {
-                continue;
-            }
-
-            if (locations.Values.Any(location =>
-                    string.Equals(location.Name, name, StringComparison.OrdinalIgnoreCase)))
-            {
-                continue;
-            }
-
-            var candidate = LocationDefinitionFactory.FromItem(item);
-            var id = !string.IsNullOrEmpty(sourceId) && LocationDefinitionFactory.IsValidId(sourceId)
-                ? sourceId
-                : LocationDefinitionFactory.BuildLocationId(name, locations.Values);
-            var definition = LocationDefinitionFactory.FromStored(candidate, id);
-            locations[id] = definition;
-            changed = true;
-        }
-
-        return changed;
     }
 
     private string? EffectiveLocationName(CatalogRecord entry)
@@ -514,7 +458,8 @@ public sealed class LocationsPlugin :
         }
 
         return ResolveEffectiveName(entry, new ResolutionSnapshot(string.Empty, DateTime.MinValue,
-            new Dictionary<string, CatalogRecord>(StringComparer.Ordinal), EmptyDefinitions));
+            new Dictionary<string, CatalogRecord>(StringComparer.Ordinal),
+            new Dictionary<string, ItemLocation>(StringComparer.Ordinal)));
     }
 
     private ResolutionSnapshot GetResolutionSnapshot(ICatalogRepository repository)
@@ -530,8 +475,8 @@ public sealed class LocationsPlugin :
             }
         }
 
-        var locations = definitions.Read(catalogId);
-        var records = repository.QueryDocuments().ToList()
+        var locations = LoadLocations(repository);
+        var records = repository.Items.QueryDocuments().ToList()
             .GroupBy(static record => record.Id, StringComparer.Ordinal)
             .ToDictionary(static group => group.Key, static group => group.First(), StringComparer.Ordinal);
         var snapshot = new ResolutionSnapshot(catalogId, DateTime.UtcNow, records, locations);
@@ -556,7 +501,7 @@ public sealed class LocationsPlugin :
 
             if (ReadDirectLocation(current) is { } direct)
             {
-                return ResolveItemName(direct, snapshot.Definitions);
+                return ResolveItemName(direct, snapshot.Locations);
             }
 
             if (string.IsNullOrEmpty(current.ParentId) ||
@@ -572,14 +517,14 @@ public sealed class LocationsPlugin :
     }
 
     private static string? ResolveItemName(ItemLocation location,
-        IReadOnlyDictionary<string, LocationDefinition> definitions)
+        IReadOnlyDictionary<string, ItemLocation> definedLocations)
     {
         var sourceId = location.SourceId?.Trim();
         if (!string.IsNullOrEmpty(sourceId) &&
-            definitions.TryGetValue(sourceId, out var definition) &&
+            definedLocations.TryGetValue(sourceId, out var definition) &&
             !string.IsNullOrWhiteSpace(definition.Name))
         {
-            return definition.Name;
+            return definition.Name.Trim();
         }
 
         var name = location.Name?.Trim();
@@ -627,5 +572,5 @@ public sealed class LocationsPlugin :
         string CatalogId,
         DateTime CreatedAtUtc,
         IReadOnlyDictionary<string, CatalogRecord> Records,
-        IReadOnlyDictionary<string, LocationDefinition> Definitions);
+        IReadOnlyDictionary<string, ItemLocation> Locations);
 }

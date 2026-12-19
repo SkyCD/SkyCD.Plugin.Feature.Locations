@@ -6,7 +6,6 @@ using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.SDK.Properties;
 using SkyCD.SDK.Services;
 
@@ -16,21 +15,6 @@ internal sealed class TestCatalogService : ICatalogService
 {
     internal const string DefaultCatalogId = "catalog-test";
     private readonly Dictionary<string, TestCatalogRepository> repositories = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, IPluginCollection> legacyCollections = new(StringComparer.Ordinal);
-
-    internal IPluginCollection LegacyCollection(string name)
-    {
-        if (!legacyCollections.TryGetValue(name, out var collection))
-        {
-            collection = new TestLegacyCollection(name);
-            legacyCollections.Add(name, collection);
-        }
-
-        return collection;
-    }
-
-    public IPluginCollection? OpenCatalogCollection(string name) =>
-        legacyCollections.GetValueOrDefault(name);
 
     internal TestCatalogRepository Repository(string? catalogId = null)
     {
@@ -55,28 +39,26 @@ internal sealed class TestCatalogService : ICatalogService
     }
 }
 
-internal sealed class TestLegacyCollection(string name) : IPluginCollection
-{
-    private readonly Dictionary<string, PluginDocumentRecord> records = new(StringComparer.Ordinal);
-
-    public string Name { get; } = name;
-
-    public PluginDocumentRecord? Get(string id) => records.GetValueOrDefault(id);
-
-    public IReadOnlyList<PluginDocumentRecord> GetAll() => records.Values.ToArray();
-
-    public void Upsert(string id, IReadOnlyDictionary<string, object?> fields) =>
-        records[id] = new PluginDocumentRecord(id, new Dictionary<string, object?>(fields, StringComparer.Ordinal));
-
-    public void Delete(string id) => records.Remove(id);
-}
-
-internal sealed class TestCatalogRepository(string id) : ICatalogRepository
+internal sealed class TestCatalogRepository(string id) : ICatalogRepository, ICatalogItemRepository
 {
     private readonly Dictionary<string, CatalogRecord> records = new(StringComparer.Ordinal);
     private readonly object gate = new();
+    private PropertiesCollection properties = new();
 
     public string Id { get; } = id;
+
+    public ICatalogItemRepository Items => this;
+
+    public PropertiesCollection Properties
+    {
+        get
+        {
+            lock (gate)
+            {
+                return new PropertiesCollection(properties);
+            }
+        }
+    }
 
     internal CatalogRecord? GetRecord(string entryId)
     {
@@ -91,6 +73,14 @@ internal sealed class TestCatalogRepository(string id) : ICatalogRepository
         lock (gate)
         {
             records[record.Id] = record;
+        }
+    }
+
+    internal void SetProperties(PropertiesCollection source)
+    {
+        lock (gate)
+        {
+            properties = new PropertiesCollection(source);
         }
     }
 
@@ -119,6 +109,19 @@ internal sealed class TestCatalogRepository(string id) : ICatalogRepository
 
     public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogRecord> documents,
         CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    public Task SavePropertiesAsync(PropertiesCollection saved,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (gate)
+        {
+            properties = new PropertiesCollection(saved);
+        }
+
+        return Task.CompletedTask;
+    }
 
     public Task UpsertAsync(ICatalogMediaToken token, CatalogRecord record,
         CancellationToken cancellationToken = default) => throw new NotSupportedException();

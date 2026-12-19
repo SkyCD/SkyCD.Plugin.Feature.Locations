@@ -1,16 +1,12 @@
-
 namespace SkyCD.Plugin.Feature.Locations.Models;
 
-/// <summary>A location choice offered by the assignment picker.</summary>
-public sealed class LocationPickerOption
+internal sealed class LocationPickerOption
 {
-    internal LocationPickerOption(string id, string name, LocationDefinition? definition = null,
-        StoredLocation? preset = null)
+    internal LocationPickerOption(string id, string name, ItemLocation snapshot)
     {
         Id = id;
         Name = name;
-        Definition = definition;
-        Preset = preset;
+        Snapshot = snapshot;
     }
 
     /// <summary>The stable choice identifier.</summary>
@@ -19,7 +15,5 @@ public sealed class LocationPickerOption
     /// <summary>The display name.</summary>
     public string Name { get; }
 
-    internal LocationDefinition? Definition { get; }
-
-    internal StoredLocation? Preset { get; }
+    internal ItemLocation Snapshot { get; }
 }

@@ -1,23 +1,54 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.Json;
-using SkyCD.Plugin.Feature.Locations.Exceptions;
+using System.Text.Json.Serialization;
 
 namespace SkyCD.Plugin.Feature.Locations.Models;
 
-/// <summary>A catalog-scoped location definition used by item assignments and catalog metadata.</summary>
-internal sealed record LocationDefinition
+/// <summary>A location definition stored in catalog-level properties.</summary>
+public sealed class LocationDefinition
 {
-    public string Id { get; init; } = string.Empty;
-    public string Name { get; init; } = string.Empty;
-    public bool IsGeographic { get; init; }
-    public string? Address { get; init; }
-    public string? CountryCode { get; init; }
-    public string? City { get; init; }
-    public string? Floor { get; init; }
-    public string? Unit { get; init; }
-    public double? Latitude { get; init; }
-    public double? Longitude { get; init; }
+    /// <summary>The location identifier scoped to the catalog.</summary>
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>The display name.</summary>
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Whether the location is geographic.</summary>
+    [JsonPropertyName("isGeographic")]
+    public bool IsGeographic { get; set; }
+
+    /// <summary>The street address.</summary>
+    [JsonPropertyName("address")]
+    public string? Address { get; set; }
+
+    /// <summary>The country code.</summary>
+    [JsonPropertyName("countryCode")]
+    public string? CountryCode { get; set; }
+
+    /// <summary>The city or locality.</summary>
+    [JsonPropertyName("city")]
+    public string? City { get; set; }
+
+    /// <summary>The floor within the location.</summary>
+    [JsonPropertyName("floor")]
+    public string? Floor { get; set; }
+
+    /// <summary>The unit within the location.</summary>
+    [JsonPropertyName("unit")]
+    public string? Unit { get; set; }
+
+    /// <summary>The latitude in degrees, if known.</summary>
+    [JsonPropertyName("latitude")]
+    public double? Latitude { get; set; }
+
+    /// <summary>The longitude in degrees, if known.</summary>
+    [JsonPropertyName("longitude")]
+    public double? Longitude { get; set; }
 
     internal ItemLocation ToItemLocation() => new()
     {
@@ -33,72 +64,50 @@ internal sealed record LocationDefinition
         Longitude = Longitude
     };
 
-    internal object ToMetadata() => new
+    internal static LocationDefinition FromItemLocation(ItemLocation location) => new()
     {
-        id = Id,
-        name = Name,
-        isGeographic = IsGeographic,
-        address = Address,
-        countryCode = CountryCode,
-        city = City,
-        floor = Floor,
-        unit = Unit,
-        latitude = Latitude,
-        longitude = Longitude
+        Id = location.SourceId ?? string.Empty,
+        Name = location.Name ?? string.Empty,
+        IsGeographic = location.IsGeographic ?? false,
+        Address = location.Address,
+        CountryCode = location.CountryCode,
+        City = location.City,
+        Floor = location.Floor,
+        Unit = location.Unit,
+        Latitude = location.Latitude,
+        Longitude = location.Longitude
     };
 
-    internal static IReadOnlyList<LocationDefinition>? ParseMetadata(JsonElement section)
+    internal static bool TryRead(object? stored, out LocationDefinition definition)
     {
-        if (section.ValueKind == JsonValueKind.Null || section.ValueKind != JsonValueKind.Array)
+        definition = new LocationDefinition();
+        if (!TryGetFields(stored, out var fields) ||
+            !TryReadRequiredString(fields, "id", out var id) ||
+            !TryReadRequiredString(fields, "name", out var name) ||
+            !TryReadOptionalBoolean(fields, "isGeographic", out var isGeographic) ||
+            !TryReadOptionalString(fields, "address", out var address) ||
+            !TryReadOptionalString(fields, "countryCode", out var countryCode) ||
+            !TryReadOptionalString(fields, "city", out var city) ||
+            !TryReadOptionalString(fields, "floor", out var floor) ||
+            !TryReadOptionalString(fields, "unit", out var unit) ||
+            !TryReadOptionalDouble(fields, "latitude", out var latitude) ||
+            !TryReadOptionalDouble(fields, "longitude", out var longitude))
         {
-            throw new LocationImportException();
+            return false;
         }
 
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var result = new List<LocationDefinition>();
-        foreach (var item in section.EnumerateArray())
+        var trimmedName = name?.Trim() ?? string.Empty;
+        if (!LocationSnapshotFactory.IsValidId(id) || trimmedName.Length == 0 ||
+            (latitude.HasValue || longitude.HasValue) &&
+            !LocationGeography.HasValidCoordinates(latitude, longitude))
         {
-            var location = ParseMetadataItem(item);
-            if (location is null || !ids.Add(location.Id) || !names.Add(location.Name))
-            {
-                throw new LocationImportException();
-            }
-
-            result.Add(location);
+            return false;
         }
 
-        return result;
-    }
-
-    private static LocationDefinition? ParseMetadataItem(JsonElement item)
-    {
-        if (item.ValueKind != JsonValueKind.Object ||
-            !TryReadString(item, "id", required: true, out var id) ||
-            !TryReadString(item, "name", required: true, out var name) ||
-            !TryReadBoolean(item, "isGeographic", out var isGeographic) ||
-            !TryReadString(item, "address", required: false, out var address) ||
-            !TryReadString(item, "countryCode", required: false, out var countryCode) ||
-            !TryReadString(item, "city", required: false, out var city) ||
-            !TryReadString(item, "floor", required: false, out var floor) ||
-            !TryReadString(item, "unit", required: false, out var unit) ||
-            !TryReadDouble(item, "latitude", out var latitude) ||
-            !TryReadDouble(item, "longitude", out var longitude))
-        {
-            return null;
-        }
-
-        if (!LocationDefinitionFactory.IsValidId(id) || string.IsNullOrWhiteSpace(name) ||
-            ((latitude.HasValue || longitude.HasValue) &&
-             !LocationGeography.HasValidCoordinates(latitude, longitude)))
-        {
-            return null;
-        }
-
-        return new LocationDefinition
+        definition = new LocationDefinition
         {
             Id = id!,
-            Name = name!.Trim(),
+            Name = trimmedName,
             IsGeographic = isGeographic ?? false,
             Address = address,
             CountryCode = countryCode,
@@ -108,39 +117,113 @@ internal sealed record LocationDefinition
             Latitude = latitude,
             Longitude = longitude
         };
+        return true;
     }
 
-    private static bool TryReadString(JsonElement item, string key, bool required, out string? value)
+    private static bool TryGetFields(object? stored, out IReadOnlyDictionary<string, object?> fields)
+    {
+        switch (stored)
+        {
+            case IDictionary<string, object?> dictionary:
+                fields = dictionary as IReadOnlyDictionary<string, object?> ??
+                    new Dictionary<string, object?>(dictionary, StringComparer.Ordinal);
+                return true;
+            case IReadOnlyDictionary<string, object?> readOnly:
+                fields = readOnly;
+                return true;
+            case IDictionary dictionary:
+                {
+                    var result = new Dictionary<string, object?>(StringComparer.Ordinal);
+                    foreach (DictionaryEntry entry in dictionary)
+                    {
+                        if (entry.Key is not null)
+                        {
+                            result[entry.Key.ToString() ?? string.Empty] = entry.Value;
+                        }
+                    }
+
+                    fields = result;
+                    return true;
+                }
+            case JsonElement { ValueKind: JsonValueKind.Object } element:
+                {
+                    var result = new Dictionary<string, object?>(StringComparer.Ordinal);
+                    foreach (var property in element.EnumerateObject())
+                    {
+                        result[property.Name] = property.Value;
+                    }
+
+                    fields = result;
+                    return true;
+                }
+            default:
+                fields = null!;
+                return false;
+        }
+    }
+
+    private static bool TryReadRequiredString(IReadOnlyDictionary<string, object?> fields, string key,
+        out string? value)
     {
         value = null;
-        if (!TryGetProperty(item, key, out var element) || element.ValueKind == JsonValueKind.Null)
-        {
-            return !required;
-        }
-
-        if (element.ValueKind != JsonValueKind.String)
+        if (!TryGetField(fields, key, out var raw) || raw is null)
         {
             return false;
         }
 
-        value = element.GetString();
-        return !required || !string.IsNullOrWhiteSpace(value);
+        switch (raw)
+        {
+            case string text:
+                value = text;
+                return true;
+            case JsonElement { ValueKind: JsonValueKind.String } element:
+                value = element.GetString();
+                return true;
+            default:
+                return false;
+        }
     }
 
-    private static bool TryReadBoolean(JsonElement item, string key, out bool? value)
+    private static bool TryReadOptionalString(IReadOnlyDictionary<string, object?> fields, string key,
+        out string? value)
     {
         value = null;
-        if (!TryGetProperty(item, key, out var element) || element.ValueKind == JsonValueKind.Null)
+        if (!TryGetField(fields, key, out var raw) || raw is null)
         {
             return true;
         }
 
-        switch (element.ValueKind)
+        switch (raw)
         {
-            case JsonValueKind.True:
+            case string text:
+                value = text;
+                return true;
+            case JsonElement { ValueKind: JsonValueKind.String } element:
+                value = element.GetString();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool TryReadOptionalBoolean(IReadOnlyDictionary<string, object?> fields, string key,
+        out bool? value)
+    {
+        value = null;
+        if (!TryGetField(fields, key, out var raw) || raw is null)
+        {
+            return true;
+        }
+
+        switch (raw)
+        {
+            case bool boolean:
+                value = boolean;
+                return true;
+            case JsonElement { ValueKind: JsonValueKind.True }:
                 value = true;
                 return true;
-            case JsonValueKind.False:
+            case JsonElement { ValueKind: JsonValueKind.False }:
                 value = false;
                 return true;
             default:
@@ -148,40 +231,50 @@ internal sealed record LocationDefinition
         }
     }
 
-    private static bool TryReadDouble(JsonElement item, string key, out double? value)
+    private static bool TryReadOptionalDouble(IReadOnlyDictionary<string, object?> fields, string key,
+        out double? value)
     {
         value = null;
-        if (!TryGetProperty(item, key, out var element) || element.ValueKind == JsonValueKind.Null)
+        if (!TryGetField(fields, key, out var raw) || raw is null)
         {
             return true;
         }
 
-        if (element.ValueKind != JsonValueKind.Number || !element.TryGetDouble(out var number))
+        switch (raw)
         {
-            return false;
-        }
+            case JsonElement { ValueKind: JsonValueKind.Number } element:
+                if (element.TryGetDouble(out var number))
+                {
+                    value = number;
+                    return true;
+                }
 
-        value = number;
-        return true;
+                return false;
+            case byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal:
+                value = Convert.ToDouble(raw, CultureInfo.InvariantCulture);
+                return true;
+            default:
+                return false;
+        }
     }
 
-    private static bool TryGetProperty(JsonElement item, string key, out JsonElement value)
+    private static bool TryGetField(IReadOnlyDictionary<string, object?> fields, string key, out object? value)
     {
-        if (item.TryGetProperty(key, out value))
+        if (fields.TryGetValue(key, out value))
         {
             return true;
         }
 
-        foreach (var property in item.EnumerateObject())
+        foreach (var pair in fields)
         {
-            if (string.Equals(property.Name, key, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(pair.Key, key, StringComparison.OrdinalIgnoreCase))
             {
-                value = property.Value;
+                value = pair.Value;
                 return true;
             }
         }
 
-        value = default;
+        value = null;
         return false;
     }
 }
