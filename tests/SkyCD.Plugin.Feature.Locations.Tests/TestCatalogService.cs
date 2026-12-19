@@ -39,7 +39,7 @@ internal sealed class TestCatalogService : ICatalogService
     }
 }
 
-internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
+internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItemsCollection
 {
     private readonly Dictionary<string, CatalogRecord> records = new(StringComparer.Ordinal);
     private readonly object gate = new();
@@ -48,7 +48,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
 
     public string Id { get; } = id;
 
-    public ICatalogItems Items => this;
+    public ICatalogItemsCollection Items => this;
 
     public PropertiesCollection Properties
     {
