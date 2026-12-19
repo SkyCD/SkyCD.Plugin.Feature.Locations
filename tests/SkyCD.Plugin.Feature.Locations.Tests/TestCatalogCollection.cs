@@ -8,12 +8,11 @@ using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Collections;
 using SkyCD.SDK.Properties;
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Models;
 
 namespace SkyCD.Plugin.Feature.Locations;
 
-internal sealed class TestCatalogService : ICatalogService
+internal sealed class TestCatalogCollection : ICatalogCollection
 {
     internal const string DefaultCatalogId = "catalog-test";
     private readonly Dictionary<string, TestCatalogRepository> repositories = new(StringComparer.Ordinal);
@@ -30,7 +29,17 @@ internal sealed class TestCatalogService : ICatalogService
         return repository;
     }
 
-    public ICatalog GetCatalog(string? catalogId = null) => Repository(catalogId);
+    public ICatalog Active => Repository();
+
+    public ICatalog? FindById(string id) => Repository(id);
+
+    private IQueryable<ICatalog> Queryable => repositories.Values.Cast<ICatalog>().AsQueryable();
+
+    public Type ElementType => Queryable.ElementType;
+    public System.Linq.Expressions.Expression Expression => Queryable.Expression;
+    public IQueryProvider Provider => Queryable.Provider;
+    public IEnumerator<ICatalog> GetEnumerator() => Queryable.GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     public ICatalog CreateTemporaryCatalog()
     {

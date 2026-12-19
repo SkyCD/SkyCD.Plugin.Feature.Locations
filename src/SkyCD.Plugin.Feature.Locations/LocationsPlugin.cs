@@ -15,11 +15,12 @@ using SkyCD.SDK.Capabilities;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Services;
 using SkyCD.SDK.Extensions;
 using SkyCD.SDK.Localization;
 using SkyCD.SDK.Plugins;
 using SkyCD.SDK.Properties;
-using SkyCD.SDK.Services;
 using SkyCD.UI.Dialogs;
 using SkyCD.UI.Localization;
 using SkyCD.SDK.Models;
@@ -49,7 +50,7 @@ public sealed class LocationsPlugin :
     private readonly ITranslationService? text;
     private readonly IHttpClient httpClient;
     private readonly INetworkAvailability? networkAvailability;
-    private readonly ICatalogService? catalogService;
+    private readonly ICatalogCollection? catalogs;
     private readonly LocationStore presets;
     private readonly object snapshotGate = new();
     private ResolutionSnapshot? resolutionSnapshot;
@@ -69,12 +70,12 @@ public sealed class LocationsPlugin :
 
     public LocationsPlugin(IHttpClient httpClient, IPluginDatabaseService database,
         INetworkAvailability? networkAvailability = null, ITranslationService? translations = null,
-        ICatalogService? catalogService = null)
+        ICatalogCollection? catalogs = null)
     {
         text = translations;
         this.httpClient = httpClient;
         this.networkAvailability = networkAvailability;
-        this.catalogService = catalogService;
+        this.catalogs = catalogs;
         presets = new LocationStore(database.OpenCollection("location-presets"));
         translations?.RegisterCatalog(Catalogs);
     }
@@ -218,14 +219,14 @@ public sealed class LocationsPlugin :
 
     internal IReadOnlyList<LocationPickerOption> GetLocationChoices(string catalogId)
     {
-        if (catalogService is null)
+        if (catalogs is null)
         {
             return GetLocationChoices([], new Dictionary<string, ItemLocation>(StringComparer.Ordinal));
         }
 
         try
         {
-            using var repository = catalogService.GetCatalog(catalogId);
+            using var repository = catalogs[catalogId];
             return GetLocationChoices(repository.Items.ToList(),
                 LoadLocations(repository));
         }
@@ -331,13 +332,13 @@ public sealed class LocationsPlugin :
     internal async Task<bool> AssignLocationAsync(IReadOnlyList<CatalogItem> entries,
         CancellationToken cancellationToken = default)
     {
-        if (entries.Count == 0 || catalogService is null)
+        if (entries.Count == 0 || catalogs is null)
         {
             return false;
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var repository = catalogService.GetCatalog();
+        using var repository = catalogs.Active;
         var locations = LoadLocations(repository);
         var choices = GetLocationChoices(repository.Items.ToList(), locations);
         var selectedId = entries
@@ -398,13 +399,13 @@ public sealed class LocationsPlugin :
     internal async Task<bool> ClearLocationAsync(IReadOnlyList<CatalogItem> entries,
         CancellationToken cancellationToken = default)
     {
-        if (entries.Count == 0 || catalogService is null)
+        if (entries.Count == 0 || catalogs is null)
         {
             return false;
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var repository = catalogService.GetCatalog();
+        using var repository = catalogs.Active;
         var changed = false;
         foreach (var entry in entries)
         {
@@ -441,11 +442,11 @@ public sealed class LocationsPlugin :
 
     private string? EffectiveLocationName(CatalogItem entry)
     {
-        if (catalogService is not null)
+        if (catalogs is not null)
         {
             try
             {
-                using var repository = catalogService.GetCatalog();
+                using var repository = catalogs.Active;
                 var snapshot = GetResolutionSnapshot(repository);
                 return ResolveEffectiveName(entry, snapshot);
             }

@@ -78,7 +78,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
             Floor = "2",
             Unit = "A"
         });
-        var service = new TestCatalogService();
+        var service = new TestCatalogCollection();
         var repository = service.Repository();
         repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File));
         var plugin = CreatePlugin(database, service, (options, _) =>
@@ -144,7 +144,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var database = new TestLocationDatabase();
         SeedPreset(database, "office-preset", "Office");
         SeedPreset(database, "attic", "Attic");
-        var service = new TestCatalogService();
+        var service = new TestCatalogCollection();
         var repository = service.Repository();
         repository.Seed(new CatalogItem("one", "One", CatalogItemKind.File)
         {
@@ -191,7 +191,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         SeedPreset(database, "garage", "Garage", new LocationGeography("High Street 1", null, null));
         SeedPreset(database, "attic", "Attic", null);
         SeedPreset(database, "workshop", "Workshop", null);
-        var service = new TestCatalogService();
+        var service = new TestCatalogCollection();
         var repository = service.Repository();
         repository.Seed(new CatalogItem("folder", "Folder", CatalogItemKind.Folder));
         repository.Seed(new CatalogItem("child", "Child", CatalogItemKind.File) { ParentId = "folder" });
@@ -229,7 +229,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var database = new TestLocationDatabase();
         var presets = database.OpenCollection(PresetCollection);
         SeedPreset(database, "garage", "Garage", new LocationGeography("High Street 1", null, null));
-        var service = new TestCatalogService();
+        var service = new TestCatalogCollection();
         var repository = service.Repository();
         repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File));
         var plugin = CreatePlugin(database, service, (options, _) =>
@@ -254,7 +254,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     public async Task CatalogDefinitionNameTakesPrecedenceOverItemSnapshot()
     {
         var database = new TestLocationDatabase();
-        var service = new TestCatalogService();
+        var service = new TestCatalogCollection();
         var repository = service.Repository();
         repository.SetProperties(new PropertiesCollection
         {
@@ -329,7 +329,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     public async Task ChoicesAndAssignmentsStayScopedToEachCatalog()
     {
         var database = new TestLocationDatabase();
-        var service = new TestCatalogService();
+        var service = new TestCatalogCollection();
         var plugin = CreatePlugin(database, service);
         var temporary = Assert.IsType<TestCatalogRepository>(service.CreateTemporaryCatalog());
         temporary.Seed(new CatalogItem("file", "File", CatalogItemKind.File)
@@ -348,7 +348,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var choice = Assert.Single(temporaryChoices);
         Assert.Equal("loc-temp", choice.Id);
         Assert.Equal("Temporary shelf", choice.Name);
-        Assert.Empty(plugin.GetLocationChoices(TestCatalogService.DefaultCatalogId));
+        Assert.Empty(plugin.GetLocationChoices(TestCatalogCollection.DefaultCatalogId));
         await Task.CompletedTask;
     }
 
@@ -358,7 +358,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var database = new TestLocationDatabase();
         var name = new string('界', 300);
         SeedPreset(database, "long", name);
-        var service = new TestCatalogService();
+        var service = new TestCatalogCollection();
         var repository = service.Repository();
         repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File));
         var plugin = CreatePlugin(database, service, (options, _) =>
@@ -399,9 +399,9 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         Assert.Equal(1, changed);
     }
 
-    private static LocationsPlugin CreatePlugin(TestLocationDatabase database, TestCatalogService? service = null,
+    private static LocationsPlugin CreatePlugin(TestLocationDatabase database, TestCatalogCollection? service = null,
         Func<IReadOnlyList<LocationPickerOption>, string?, Task<LocationPickerOption?>>? choose = null) =>
-        new(UnusedHttpClient.Instance, database, catalogService: service)
+        new(UnusedHttpClient.Instance, database, catalogs: service)
         {
             ChooseLocationAsync = choose ??
                 ((_, _) => Task.FromResult<LocationPickerOption?>(null))
