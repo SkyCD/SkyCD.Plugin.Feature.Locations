@@ -11,6 +11,7 @@ using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Properties;
 using SkyCD.UI.Localization;
 using Xunit;
+using SkyCD.SDK.Models;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 

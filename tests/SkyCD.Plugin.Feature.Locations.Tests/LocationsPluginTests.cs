@@ -14,6 +14,7 @@ using SkyCD.UI.Dialogs;
 using SkyCD.TestSupport;
 using SkyCD.UI.Localization;
 using Xunit;
+using SkyCD.SDK.Models;
 
 namespace SkyCD.Plugin.Feature.Locations.Tests;
 

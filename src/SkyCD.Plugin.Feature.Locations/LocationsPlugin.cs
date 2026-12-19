@@ -22,6 +22,7 @@ using SkyCD.SDK.Properties;
 using SkyCD.SDK.Services;
 using SkyCD.UI.Dialogs;
 using SkyCD.UI.Localization;
+using SkyCD.SDK.Models;
 
 namespace SkyCD.Plugin.Feature.Locations;
 

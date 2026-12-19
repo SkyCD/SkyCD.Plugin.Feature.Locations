@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Properties;
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Models;
 
 namespace SkyCD.Plugin.Feature.Locations;
 
