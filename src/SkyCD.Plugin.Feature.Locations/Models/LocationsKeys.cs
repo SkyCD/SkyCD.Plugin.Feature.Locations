@@ -50,6 +50,10 @@ public static class LocationsKeys
     public const string DeleteLocationTooltip = "window.locations.delete.tooltip";
 
     public const string LocationColumn = "column.catalog.location";
+    public const string AssignLocation = "menu.catalog.assign_location";
+    public const string ClearLocation = "menu.catalog.clear_location";
+    public const string ChooseLocationTitle = "dialog.location_picker.title";
+    public const string NoLocations = "message.location_picker.empty";
 
     public const string CoordinatesException = "exceptions.sky_cd.plugin.feature.locations.exceptions.location_api_coordinates_exception";
     public const string DuplicateNameException = "exceptions.sky_cd.plugin.feature.locations.exceptions.location_api_duplicate_name_exception";
