@@ -91,7 +91,6 @@ public sealed class LocationsPlugin :
     public IDictionary<string, Type> ItemPropertyModels { get; } =
         new Dictionary<string, Type>(StringComparer.Ordinal)
         {
-            [LocationReference.PropertyKey] = typeof(LocationReference),
             [ItemLocation.PropertyKey] = typeof(ItemLocation)
         };
 
@@ -434,12 +433,11 @@ public sealed class LocationsPlugin :
         string? locationId, CancellationToken cancellationToken)
     {
         var targetId = entryId;
-        var reference = locationId is null ? null : new LocationReference { Id = locationId };
+        var reference = locationId is null ? null : new ItemLocation { SourceId = locationId };
         return repository.Items
             .Where(record => record.Id == targetId)
             .ExecuteUpdateAsync(setters => setters
-                .SetProperty(record => record.Properties[LocationReference.PropertyKey], reference)
-                .SetProperty(record => record.Properties[ItemLocation.PropertyKey], null),
+                .SetProperty(record => record.Properties[ItemLocation.PropertyKey], reference),
                 cancellationToken);
     }
 
@@ -534,7 +532,6 @@ public sealed class LocationsPlugin :
     }
 
     private static bool HasDirectLocation(CatalogItem entry) =>
-        entry.Properties.ContainsKey(LocationReference.PropertyKey) ||
         entry.Properties.ContainsKey(ItemLocation.PropertyKey);
 
     private static ItemLocation? ReadDirectLocation(CatalogItem entry,
@@ -543,19 +540,16 @@ public sealed class LocationsPlugin :
         var snapshot = entry.Properties.TryGetValue(ItemLocation.PropertyKey, out var raw) && !IsProtected(raw)
             ? ItemLocation.Read(raw)
             : null;
-        if (!entry.Properties.TryGetValue(LocationReference.PropertyKey, out var referenceValue) ||
-            IsProtected(referenceValue) ||
-            !LocationReference.TryParse(referenceValue, out var reference))
+        if (snapshot is null)
         {
-            return snapshot;
+            return null;
         }
 
-        if (definitions is not null && definitions.TryGetValue(reference.Id, out var definition))
-        {
-            return definition;
-        }
-
-        return snapshot is null ? new ItemLocation { SourceId = reference.Id } : snapshot with { SourceId = reference.Id };
+        var sourceId = snapshot.SourceId?.Trim();
+        return definitions is not null && !string.IsNullOrEmpty(sourceId) &&
+            definitions.TryGetValue(sourceId, out var definition)
+                ? definition
+                : snapshot;
     }
 
     private static bool IsProtected(object? value) =>
