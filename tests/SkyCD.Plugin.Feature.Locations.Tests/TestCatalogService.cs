@@ -120,7 +120,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
         return new UpdatingQueryable<CatalogItem>(new UpdatingQueryProvider(inner.Provider, this), inner.Expression);
     }
 
-    public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogItem> documents,
+    public Task ReplaceAsync(IAsyncEnumerable<CatalogItem> documents,
         CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task SaveAsync(CancellationToken cancellationToken = default)
