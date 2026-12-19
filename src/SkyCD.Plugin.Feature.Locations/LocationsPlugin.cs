@@ -296,12 +296,17 @@ public sealed class LocationsPlugin :
         cancellationToken.ThrowIfCancellationRequested();
 
         var parsed = TryReadMetadata(metadata);
-        if (parsed is null)
+        var locations = parsed is not null
+            ? parsed.ToDictionary(static location => location.Id, StringComparer.Ordinal)
+            : definitions.Read(catalogId);
+        var changed = parsed is not null;
+        changed |= MergeDefinitionsFromEntries(locations, entries);
+        if (!changed)
         {
             return Task.FromResult<ImportOutcome?>(null);
         }
 
-        definitions.Replace(catalogId, parsed);
+        definitions.Replace(catalogId, locations.Values);
         NotifyDataChanged();
         return Task.FromResult<ImportOutcome?>(new ImportOutcome([], 0));
     }
