@@ -331,7 +331,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var database = new TestLocationDatabase();
         var service = new TestCatalogCollection();
         var plugin = CreatePlugin(database, service);
-        var temporary = Assert.IsType<TestCatalogRepository>(service.CreateTemporaryCatalog());
+        var temporary = Assert.IsType<TestCatalogRepository>(service.CreateTemporary());
         temporary.Seed(new CatalogItem("file", "File", CatalogItemKind.File)
         {
             Properties = new PropertiesCollection

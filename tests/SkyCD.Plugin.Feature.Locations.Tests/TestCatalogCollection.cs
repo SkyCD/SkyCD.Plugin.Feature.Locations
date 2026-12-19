@@ -41,7 +41,7 @@ internal sealed class TestCatalogCollection : ICatalogCollection
     public IEnumerator<ICatalog> GetEnumerator() => Queryable.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    public ICatalog CreateTemporaryCatalog()
+    public ICatalog CreateTemporary()
     {
         var id = "temp-" + Guid.NewGuid().ToString("N");
         var repository = new TestCatalogRepository(id);
