@@ -339,7 +339,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     }
 
     [Fact]
-    public async Task EntriesImportedWithoutMetadataSynthesizeDefinitionsByName()
+    public async Task CatalogImportedWithoutMetadataSynthesizesDefinitionsByName()
     {
         var database = new TestLocationDatabase();
         var service = new TestCatalogService();
@@ -353,7 +353,8 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         });
         var plugin = CreatePlugin(database, service);
 
-        var outcome = await plugin.OnEntriesImportedAsync([repository.GetRecord("file")!]);
+        var outcome = await plugin.OnCatalogImportedAsync(
+            [repository.GetRecord("file")!], new Dictionary<string, JsonElement>(), repository.Id);
 
         Assert.NotNull(outcome);
         Assert.Equal(1, outcome!.AffectedEntries);

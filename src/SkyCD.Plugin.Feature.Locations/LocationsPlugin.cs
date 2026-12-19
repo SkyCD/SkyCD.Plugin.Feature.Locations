@@ -49,8 +49,6 @@ public sealed class LocationsPlugin :
     private static readonly TimeSpan ResolutionSnapshotLifetime = TimeSpan.FromMilliseconds(250);
     private static readonly IReadOnlyDictionary<string, LocationDefinition> EmptyDefinitions =
         new Dictionary<string, LocationDefinition>(StringComparer.Ordinal);
-    private static readonly IReadOnlyDictionary<string, JsonElement> EmptyMetadata =
-        new Dictionary<string, JsonElement>(StringComparer.Ordinal);
 
     private static readonly EmbeddedTranslationCatalog Catalogs =
         new(typeof(LocationsPlugin).Assembly, "SkyCD.Plugin.Feature.Locations.Translations.");
@@ -285,34 +283,6 @@ public sealed class LocationsPlugin :
         {
             [MetadataSectionName] = metadata
         };
-    }
-
-    /// <inheritdoc />
-    public Task<ImportOutcome?> OnEntriesImportedAsync(IReadOnlyList<CatalogRecord> entries,
-        CancellationToken cancellationToken = default) =>
-        OnCatalogImportedAsync(entries, EmptyMetadata, cancellationToken);
-
-    /// <inheritdoc />
-    public Task<ImportOutcome?> OnCatalogImportedAsync(IReadOnlyList<CatalogRecord> entries,
-        IReadOnlyDictionary<string, JsonElement> metadata, CancellationToken cancellationToken = default)
-    {
-        string? catalogId = null;
-        if (catalogService is not null)
-        {
-            try
-            {
-                using var repository = catalogService.GetCatalogRepository();
-                catalogId = repository.Id;
-            }
-            catch (Exception)
-            {
-                // Without a bound catalog the import pass has no storage key.
-            }
-        }
-
-        return catalogId is null
-            ? Task.FromResult<ImportOutcome?>(null)
-            : OnCatalogImportedAsync(entries, metadata, catalogId, cancellationToken);
     }
 
     /// <inheritdoc />
