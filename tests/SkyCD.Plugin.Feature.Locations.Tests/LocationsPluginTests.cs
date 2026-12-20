@@ -46,12 +46,12 @@ public sealed class LocationsPluginTests : IDisposable
             }
         };
 
-        var column = Assert.Single(plugin.GetDetailsColumns());
+        var column = Assert.Single(plugin.DetailsColumns);
         Assert.Equal("location", column.Key);
         Assert.Equal("Garage", column.SelectValue(mapped));
         Assert.Null(column.SelectValue(unmapped));
 
-        var field = Assert.Single(plugin.GetAdvancedSearchFields());
+        var field = Assert.Single(plugin.AdvancedSearchFields);
         Assert.True(field.Matches(mapped));
         Assert.False(field.Matches(unmapped));
         Assert.Equal("Garage", field.SelectValue?.Invoke(mapped));
