@@ -55,6 +55,9 @@ public sealed class LocationsPluginTests : IDisposable
         Assert.True(field.BuildFilter(CatalogComparisonMethod.IsPresent, string.Empty).Compile()(mapped));
         Assert.False(field.BuildFilter(CatalogComparisonMethod.IsPresent, string.Empty).Compile()(unmapped));
         Assert.Equal("Garage", field.GetValue(mapped));
+        Assert.Contains(CatalogComparisonMethod.Contains, field.SupportedExpressions);
+        Assert.True(field.BuildFilter(CatalogComparisonMethod.Contains, "GAR").Compile()(mapped));
+        Assert.True(field.BuildFilter(CatalogComparisonMethod.IsMissing, string.Empty).Compile()(unmapped));
         Assert.Empty(plugin.MenuContributions);
         Assert.Equal(2, plugin.ContextMenuContributions.Count);
     }
