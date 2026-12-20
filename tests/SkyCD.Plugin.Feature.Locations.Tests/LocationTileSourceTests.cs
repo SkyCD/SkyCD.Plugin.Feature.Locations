@@ -11,7 +11,7 @@ using Mapsui.Rendering;
 using Mapsui.Rendering.Skia;
 using Mapsui.Tiling.Layers;
 using SkyCD.Plugin.Feature.Locations.Sources;
-using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Services;
 using SkiaSharp;
 using Xunit;
 
@@ -112,7 +112,7 @@ public sealed class LocationTileSourceTests
     }
 
     private sealed class TileHttpClient(
-        Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) : IHttpClient
+        Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) : IHttpClientService
     {
         public int RequestCount { get; private set; }
 

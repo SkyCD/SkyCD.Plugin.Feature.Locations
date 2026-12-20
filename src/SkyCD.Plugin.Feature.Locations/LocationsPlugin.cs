@@ -15,7 +15,6 @@ using SkyCD.SDK.Capabilities;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Collections;
 using SkyCD.SDK.Services;
 using SkyCD.SDK.Extensions;
@@ -49,7 +48,7 @@ public sealed class LocationsPlugin :
         new(typeof(LocationsPlugin).Assembly, "SkyCD.Plugin.Feature.Locations.Translations.");
 
     private readonly ITranslationService? text;
-    private readonly IHttpClient httpClient;
+    private readonly IHttpClientService httpClient;
     private readonly INetworkAvailability? networkAvailability;
     private readonly ICatalogCollection? catalogs;
     private readonly LocationStore presets;
@@ -70,7 +69,7 @@ public sealed class LocationsPlugin :
         init;
     } = ShowLocationPickerAsync;
 
-    public LocationsPlugin(IHttpClient httpClient, IPluginDatabaseService database,
+    public LocationsPlugin(IHttpClientService httpClient, IPluginDatabaseService database,
         INetworkAvailability? networkAvailability = null, ITranslationService? translations = null,
         ICatalogCollection? catalogs = null, IUserInterfaceService? userInterface = null)
     {

@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
-using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Feature.Locations.Sources;
 
@@ -22,7 +22,7 @@ internal static class LocationMapSource
     private const string UserAgent = "SkyCD/3 (+https://github.com/SkyCD/SkyCD)";
     private const int CandidateLimit = 8;
 
-    internal static async Task<LocationSearchResult[]> FindAsync(IHttpClient client, string address, string city,
+    internal static async Task<LocationSearchResult[]> FindAsync(IHttpClientService client, string address, string city,
         string countryCode, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

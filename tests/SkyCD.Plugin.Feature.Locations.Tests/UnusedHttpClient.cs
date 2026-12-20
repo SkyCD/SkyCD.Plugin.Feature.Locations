@@ -2,11 +2,11 @@ using System;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Feature.Locations.Tests;
 
-internal sealed class UnusedHttpClient : IHttpClient
+internal sealed class UnusedHttpClient : IHttpClientService
 {
     public static UnusedHttpClient Instance { get; } = new();
 
