@@ -22,7 +22,7 @@
         "type": "Direct",
         "requested": "[3.0.0-alpha.111, 3.0.0-alpha.111]",
         "resolved": "3.0.0-alpha.111",
-        "contentHash": "uWsy9Dj8fX3IV5U88b4ReLMryGeVBTy89Lcb5fE6iRcn0iBiYh3wWwo1eDPX53EnfVp3UJ+ux+ro+865VYwgjQ=="
+        "contentHash": "AbMYlLYJanDqq39VOtxV0NzSIUMEpIKmL69NsZZNdrKCNkGMAYv7rGZ3mU8sXjsjfp6A4LftpotZm1GX9is5Sw=="
       },
       "SkyCD.Testing": {
         "type": "Direct",
