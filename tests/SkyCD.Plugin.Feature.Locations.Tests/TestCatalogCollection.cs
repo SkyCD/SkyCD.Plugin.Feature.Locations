@@ -1,3 +1,4 @@
+using SkyCD.Testing;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -64,7 +65,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
     public string Id { get; } = id;
 
     public ICatalogItemsCollection Items => this;
-    public IActionLogCollection ActionLog { get; } = new ActionLogSnapshot([]);
+    public IActionLogCollection ActionLog { get; } = new InMemoryActionLogCollection();
 
     public PropertiesCollection Properties
     {
