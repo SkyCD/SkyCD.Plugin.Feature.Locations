@@ -54,7 +54,7 @@ internal sealed class TestCatalogCollection : ICatalogCollection
 
 internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItemsCollection
 {
-    public event EventHandler<CatalogItem>? Changed { add { } remove { } }
+    public event EventHandler<CatalogItem>? Changed;
 
     private readonly Dictionary<string, CatalogItem> records = new(StringComparer.Ordinal);
     private readonly object gate = new();
@@ -168,6 +168,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
             updates.Add((ReadPropertyKey(property), value));
         }
 
+        var changed = new List<CatalogItem>();
         lock (gate)
         {
             foreach (var record in matching)
@@ -191,11 +192,13 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
                 }
 
                 records[current.Id] = current with { Properties = properties };
+                changed.Add(records[current.Id]);
             }
 
             query = null;
         }
 
+        foreach (var record in changed) Changed?.Invoke(this, record);
         return Task.FromResult(matching.Count);
     }
 

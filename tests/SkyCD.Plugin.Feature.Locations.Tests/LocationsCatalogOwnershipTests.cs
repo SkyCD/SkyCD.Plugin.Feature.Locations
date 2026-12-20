@@ -91,7 +91,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single(option => option.Name == "Garage")));
         var changed = 0;
-        plugin.DataChanged += (_, _) => changed++;
+        repository.Items.Changed += (_, _) => changed++;
 
         var commands = plugin.ContextMenuContributions;
         var assign = commands.Single(command => command.CommandId == LocationsPlugin.AssignLocationCommandId);
@@ -422,13 +422,13 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     }
 
     [Fact]
-    public async Task UnknownCommandDoesNothingAndOptionsCommitRaisesDataChanged()
+    public async Task UnknownCommandDoesNothingAndOptionsCommitChangesPresetCollection()
     {
         var database = new TestLocationDatabase();
         SeedPreset(database, "garage", "Garage");
         var plugin = CreatePlugin(database);
         var changed = 0;
-        plugin.DataChanged += (_, _) => changed++;
+        database.GetCollection<LocationPresetRecord, string>(PresetCollection).Changed += (_, _) => changed++;
 
         await plugin.ExecuteMenuCommandAsync("missing", new MenuCommandContext { Selection = [new CatalogItem("file", "File", CatalogItemKind.File)] });
         Assert.Equal(0, changed);
