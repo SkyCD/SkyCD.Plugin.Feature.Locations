@@ -162,24 +162,8 @@ public sealed class LocationsPlugin :
     public IReadOnlyCollection<ICatalogItemDecoration> CatalogItemDecorations => [];
 
     /// <inheritdoc />
-    public IReadOnlyList<DetailsColumnContribution> DetailsColumns =>
-    [
-        new(
-            ColumnKey,
-            GetText(LocationsKeys.LocationColumn),
-            56,
-            EffectiveLocationName)
-    ];
-
-    /// <inheritdoc />
-    public IReadOnlyList<AdvancedSearchFieldContribution> AdvancedSearchFields =>
-    [
-        new(
-            ColumnKey,
-            GetText(LocationsKeys.LocationColumn),
-            entry => EffectiveLocationName(entry) is not null,
-            EffectiveLocationName)
-    ];
+    public IReadOnlyList<IDetailsColumn> DetailsColumns =>
+        [new LocationColumn(this, ColumnKey, GetText(LocationsKeys.LocationColumn))];
 
     public IReadOnlyCollection<MenuContribution> MenuContributions => [];
 
@@ -439,7 +423,7 @@ public sealed class LocationsPlugin :
                 cancellationToken);
     }
 
-    private string? EffectiveLocationName(CatalogItem entry)
+    internal string? EffectiveLocationName(CatalogItem entry)
     {
         if (catalogs is not null)
         {
