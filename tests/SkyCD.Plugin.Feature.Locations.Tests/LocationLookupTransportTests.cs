@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Sources;
 using SkyCD.SDK.Services;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.TestSupport;
 using Xunit;
 
@@ -182,7 +181,7 @@ public sealed class LocationLookupTransportTests
         }
     }
 
-    private static (IHttpClient Client, StubClient Stub) Stub(
+    private static (IHttpClientService Client, StubClient Stub) Stub(
         string body, HttpStatusCode status = HttpStatusCode.OK)
     {
         var client = new StubClient(body, status);
@@ -194,7 +193,7 @@ public sealed class LocationLookupTransportTests
             pair => pair[..pair.IndexOf('=')],
             pair => Uri.UnescapeDataString(pair[(pair.IndexOf('=') + 1)..]));
 
-    private sealed class StubClient(string body, HttpStatusCode status) : IHttpClient
+    private sealed class StubClient(string body, HttpStatusCode status) : IHttpClientService
     {
         public List<HttpRequestMessage> Requests { get; } = [];
 
@@ -210,14 +209,14 @@ public sealed class LocationLookupTransportTests
         }
     }
 
-    private sealed class FaultClient(Exception failure) : IHttpClient
+    private sealed class FaultClient(Exception failure) : IHttpClientService
     {
         public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
             TimeSpan minimumRequestInterval = default) =>
             Task.FromException<HttpResponseMessage>(failure);
     }
 
-    private sealed class WaitingClient : IHttpClient
+    private sealed class WaitingClient : IHttpClientService
     {
         private readonly TaskCompletionSource<HttpResponseMessage> response =
             new(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using SkyCD.Plugin.Feature.Locations.Models;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Feature.Locations.Views;
@@ -19,7 +18,7 @@ public partial class LocationsView : UserControl
 
     internal Func<string, string, string, CancellationToken, Task<LocationSearchResult[]>>? FindAddress { get; init; }
 
-    internal IHttpClient? TileHttpClient { get; init; }
+    internal IHttpClientService? TileHttpClient { get; init; }
 
     internal INetworkAvailability? NetworkAvailability { get; init; }
 
