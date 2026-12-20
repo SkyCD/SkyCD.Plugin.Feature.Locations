@@ -9,7 +9,8 @@ using SkyCD.Plugin.Feature.Locations.Views;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Menu;
-using SkyCD.SDK.Capabilities.Storage;
+using SkyCD.SDK.Collections;
+using SkyCD.Plugin.Feature.Locations.Storage;
 using SkyCD.UI.Dialogs;
 using SkyCD.TestSupport;
 using SkyCD.UI.Localization;
@@ -20,8 +21,6 @@ namespace SkyCD.Plugin.Feature.Locations.Tests;
 
 public sealed class LocationsPluginTests : IDisposable
 {
-    private static readonly PluginConfigurationRequest Request = new() { ConfigurationId = "locations" };
-
     public LocationsPluginTests() =>
         LocalizationService.Current.Register(LocationsKeys.Namespace, LocalizationCatalogTests.RegisteredCatalog().GetCatalog);
 
@@ -48,13 +47,16 @@ public sealed class LocationsPluginTests : IDisposable
 
         var column = Assert.Single(plugin.DetailsColumns);
         Assert.Equal("location", column.Key);
-        Assert.Equal("Garage", column.SelectValue(mapped));
-        Assert.Null(column.SelectValue(unmapped));
+        Assert.Equal("Garage", column.GetValue(mapped));
+        Assert.Null(column.GetValue(unmapped));
 
-        var field = Assert.Single(plugin.AdvancedSearchFields);
-        Assert.True(field.Matches(mapped));
-        Assert.False(field.Matches(unmapped));
-        Assert.Equal("Garage", field.SelectValue?.Invoke(mapped));
+        var field = Assert.Single(plugin.DetailsColumns);
+        Assert.True(field.BuildFilter(CatalogComparisonMethod.IsPresent, string.Empty).Compile()(mapped));
+        Assert.False(field.BuildFilter(CatalogComparisonMethod.IsPresent, string.Empty).Compile()(unmapped));
+        Assert.Equal("Garage", field.GetValue(mapped));
+        Assert.Contains(CatalogComparisonMethod.Contains, field.SupportedExpressions);
+        Assert.True(field.BuildFilter(CatalogComparisonMethod.Contains, "GAR").Compile()(mapped));
+        Assert.True(field.BuildFilter(CatalogComparisonMethod.IsMissing, string.Empty).Compile()(unmapped));
         Assert.Empty(plugin.MenuContributions);
         Assert.Equal(2, plugin.ContextMenuContributions.Count);
     }
@@ -63,25 +65,20 @@ public sealed class LocationsPluginTests : IDisposable
     public async Task OptionsManagesPresetsWithoutCatalogAccess()
     {
         var plugin = CreatePlugin(new TestLocationDatabase());
-        var descriptor = Assert.Single(plugin.Configurations);
-        Assert.Equal("locations", descriptor.ConfigurationId);
-        using var page = await plugin.CreatePageAsync(Request);
+        var descriptor = Assert.Single(plugin.ConfigurationPages);
+        Assert.Equal("locations", descriptor.Key);
+        using var page = await plugin.ConfigurationPages["locations"].CreatePageAsync();
         var (_, manager) = GetView(page);
         Assert.Empty(manager.Locations);
         Assert.True(manager.AddLocationCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task AcceptKeepsPluginSettingsAndStoresPresetsOnlyWhenCommitted()
+    public async Task PresetsPersistOnlyWhenCommitted()
     {
         var database = new TestLocationDatabase();
-        var request = new PluginConfigurationRequest
-        {
-            ConfigurationId = "locations",
-            CurrentSettings = new Dictionary<string, string?> { ["kept"] = "value" }
-        };
-        using var page = await CreatePlugin(database).CreatePageAsync(request);
-        var (view, manager) = GetView(page);
+        using var page = await CreatePlugin(database).ConfigurationPages["locations"].CreatePageAsync();
+        var (_, manager) = GetView(page);
         var details = new LocationGeography("High Street 1", 51.5072, -0.1276)
         {
             CountryCode = "GB",
@@ -92,22 +89,24 @@ public sealed class LocationsPluginTests : IDisposable
         Assert.Null(manager.SaveLocation(null, " Garage ", details));
         var pending = Assert.Single(manager.Locations);
 
-        Assert.Equal("value", (await page.AcceptAsync()).Settings["kept"]);
-        Assert.Empty(Presets(database).GetAll());
-        Assert.Null(view.CommitPreparedSettings());
+        Assert.True(page.IsChanged);
+        Assert.True(await page.ValidateAsync());
+        Assert.Empty(Presets(database).AsEnumerable());
+        await page.CommitAsync();
+        Assert.False(page.IsChanged);
 
-        var stored = Assert.Single(Presets(database).GetAll());
+        var stored = Assert.Single(Presets(database).AsEnumerable());
         Assert.Equal(pending.Id, stored.Id);
-        Assert.Equal("Garage", stored.Fields["name"]);
-        Assert.Equal("High Street 1", stored.Fields["address"]);
-        Assert.Equal(51.5072, stored.Fields["latitude"]);
-        Assert.Equal(-0.1276, stored.Fields["longitude"]);
-        Assert.Equal("GB", stored.Fields["countryCode"]);
-        Assert.Equal("London", stored.Fields["city"]);
-        Assert.Equal("2", stored.Fields["floor"]);
-        Assert.Equal("A", stored.Fields["unit"]);
+        Assert.Equal("Garage", stored.Name);
+        Assert.Equal("High Street 1", stored.Address);
+        Assert.Equal(51.5072, stored.Latitude);
+        Assert.Equal(-0.1276, stored.Longitude);
+        Assert.Equal("GB", stored.CountryCode);
+        Assert.Equal("London", stored.City);
+        Assert.Equal("2", stored.Floor);
+        Assert.Equal("A", stored.Unit);
 
-        using var reopened = await CreatePlugin(database).CreatePageAsync(Request);
+        using var reopened = await CreatePlugin(database).ConfigurationPages["locations"].CreatePageAsync();
         var (_, reopenedManager) = GetView(reopened);
         Assert.Equal(details, reopenedManager.GetGeography(Assert.Single(reopenedManager.Locations)));
     }
@@ -121,22 +120,22 @@ public sealed class LocationsPluginTests : IDisposable
         var presets = Presets(database);
         Seed(presets, "garage", "Garage");
         Seed(presets, "shed", "Shed");
-        using var page = await CreatePlugin(database, (_, _, _) => Task.FromResult(QuestionResult.Yes)).CreatePageAsync(Request);
-        var (view, manager) = GetView(page);
+        using var page = await CreatePlugin(database, (_, _, _) => Task.FromResult(QuestionResult.Yes)).ConfigurationPages["locations"].CreatePageAsync();
+        var (_, manager) = GetView(page);
         var garage = manager.Locations.Single(row => row.Id == "garage");
         var shed = manager.Locations.Single(row => row.Id == "shed");
         Assert.Null(manager.SaveLocation(garage, "Workshop", new LocationGeography("Main Street", null, null)));
         await manager.DeleteLocationCommand.ExecuteAsync(manager.Locations.Single(row => row.Id == shed.Id));
         Assert.Equal("Workshop", Assert.Single(manager.Locations).Name);
-        Assert.Equal("Garage", presets.Get("garage")!.Fields["name"]);
-        Assert.NotNull(presets.Get("shed"));
+        Assert.Equal("Garage", presets.FindById("garage")!.Name);
+        Assert.NotNull(presets.FindById("shed"));
 
         if (save)
         {
-            Assert.True((await page.AcceptAsync()).Success);
-            Assert.Null(view.CommitPreparedSettings());
-            Assert.Equal("Workshop", Assert.Single(presets.GetAll()).Fields["name"]);
-            Assert.Equal("garage", Assert.Single(presets.GetAll()).Id);
+            Assert.True(await page.ValidateAsync());
+            await page.CommitAsync();
+            Assert.Equal("Workshop", Assert.Single(presets.AsEnumerable()).Name);
+            Assert.Equal("garage", Assert.Single(presets.AsEnumerable()).Id);
         }
     }
 
@@ -146,15 +145,15 @@ public sealed class LocationsPluginTests : IDisposable
         var database = new TestLocationDatabase();
         var presets = Presets(database);
         Seed(presets, "garage", "Garage");
-        using var page = await CreatePlugin(database).CreatePageAsync(Request);
-        var (view, manager) = GetView(page);
+        using var page = await CreatePlugin(database).ConfigurationPages["locations"].CreatePageAsync();
+        var (_, manager) = GetView(page);
         Assert.Null(manager.SaveLocation(null, "Attic", null));
         Assert.Null(manager.SaveLocation(manager.Locations.Single(row => row.Id == "garage"), "Annex", null));
         Seed(presets, "annex", "Annex");
 
-        Assert.False(string.IsNullOrEmpty(view.CommitPreparedSettings()));
+        Assert.False(await page.ValidateAsync());
         Assert.True(manager.HasError);
-        Assert.Equal(["Annex", "Garage"], presets.GetAll().Select(row => Assert.IsType<string>(row.Fields["name"])).Order());
+        Assert.Equal(["Annex", "Garage"], presets.AsEnumerable().Select(row => Assert.IsType<string>(row.Name)).Order());
     }
 
     [Theory]
@@ -164,29 +163,29 @@ public sealed class LocationsPluginTests : IDisposable
     {
         var database = new TestLocationDatabase();
         Seed(Presets(database), "garage", "Garage");
-        using var page = await CreatePlugin(database).CreatePageAsync(Request);
-        var (view, manager) = GetView(page);
+        using var page = await CreatePlugin(database).ConfigurationPages["locations"].CreatePageAsync();
+        var (_, manager) = GetView(page);
 
         Assert.False(string.IsNullOrWhiteSpace(manager.SaveLocation(null, name, null)));
         Assert.Equal("Garage", Assert.Single(manager.Locations).Name);
         Assert.Null(manager.SaveLocation(null, "Shelf B", null));
-        Assert.Null(view.CommitPreparedSettings());
-        Assert.Contains(Presets(database).GetAll(), row => Equals(row.Fields["name"], "Shelf B"));
+        await page.CommitAsync();
+        Assert.Contains(Presets(database).AsEnumerable(), row => Equals(row.Name, "Shelf B"));
     }
 
     [Fact]
     public async Task LongPresetNamesRetainBoundedStorageIds()
     {
         var database = new TestLocationDatabase();
-        using var page = await CreatePlugin(database).CreatePageAsync(Request);
-        var (view, manager) = GetView(page);
+        using var page = await CreatePlugin(database).ConfigurationPages["locations"].CreatePageAsync();
+        var (_, manager) = GetView(page);
         var name = new string('界', 300);
 
         Assert.Null(manager.SaveLocation(null, name, null));
-        Assert.Null(view.CommitPreparedSettings());
+        await page.CommitAsync();
 
-        var saved = Assert.Single(Presets(database).GetAll());
-        Assert.Equal(name, saved.Fields["name"]);
+        var saved = Assert.Single(Presets(database).AsEnumerable());
+        Assert.Equal(name, saved.Name);
         Assert.InRange(Encoding.UTF8.GetByteCount(saved.Id), 1, 240);
     }
 
@@ -201,8 +200,8 @@ public sealed class LocationsPluginTests : IDisposable
         Seed(presets, "attic", "Attic");
         Seed(presets, "garage", "Garage");
         var dialogs = new RecordingDialogApi(answer);
-        using var page = await CreatePlugin(database, dialogs.AskAsync).CreatePageAsync(Request);
-        var (view, manager) = GetView(page);
+        using var page = await CreatePlugin(database, dialogs.AskAsync).ConfigurationPages["locations"].CreatePageAsync();
+        var (_, manager) = GetView(page);
         var garage = manager.Locations.Single(row => row.Id == "garage");
         manager.SelectedLocation = manager.Locations.Single(row => row.Id == "attic");
 
@@ -215,22 +214,22 @@ public sealed class LocationsPluginTests : IDisposable
         Assert.Contains("Catalog entries keep their assigned locations.", question.Question, StringComparison.Ordinal);
         Assert.Equal("attic", manager.SelectedLocation?.Id);
         Assert.Equal(!deleted, manager.Locations.Contains(garage));
-        Assert.NotNull(presets.Get("garage"));
-        Assert.Null(view.CommitPreparedSettings());
-        Assert.Equal(!deleted, presets.Get("garage") is not null);
+        Assert.NotNull(presets.FindById("garage"));
+        await page.CommitAsync();
+        Assert.Equal(!deleted, presets.FindById("garage") is not null);
     }
 
     private static LocationsPlugin CreatePlugin(TestLocationDatabase database, Func<string, string, QuestionButtons, Task<QuestionResult>>? askDeleteAsync = null) =>
         askDeleteAsync is null ? new(UnusedHttpClient.Instance, database)
             : new(UnusedHttpClient.Instance, database) { AskDeleteAsync = askDeleteAsync };
 
-    private static IPluginCollection Presets(TestLocationDatabase database) =>
-        database.OpenCollection(TestLocationDatabase.CollectionName);
+    private static IPluginCollection<LocationPresetRecord, string> Presets(TestLocationDatabase database) =>
+        database.GetCollection<LocationPresetRecord, string>(TestLocationDatabase.CollectionName);
 
-    private static void Seed(IPluginCollection collection, string id, string name) =>
-        collection.Upsert(id, new Dictionary<string, object?> { ["name"] = name });
+    private static void Seed(IPluginCollection<LocationPresetRecord, string> collection, string id, string name) =>
+        collection[id] = new LocationPresetRecord { Id = id, Name = name };
 
-    private static (LocationsView View, LocationsManagerViewModel Manager) GetView(PluginConfigurationPage page)
+    private static (LocationsView View, LocationsManagerViewModel Manager) GetView(IPluginConfigurationPageInstance page)
     {
         var view = Assert.IsType<LocationsView>(page.Content);
         return (view, Assert.IsType<LocationsManagerViewModel>(view.DataContext));
