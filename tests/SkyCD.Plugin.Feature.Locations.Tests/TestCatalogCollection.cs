@@ -14,6 +14,8 @@ namespace SkyCD.Plugin.Feature.Locations;
 
 internal sealed class TestCatalogCollection : ICatalogCollection
 {
+    public event EventHandler<ICatalog>? Changed { add { } remove { } }
+
     internal const string DefaultCatalogId = "catalog-test";
     private readonly Dictionary<string, TestCatalogRepository> repositories = new(StringComparer.Ordinal);
 
@@ -52,6 +54,8 @@ internal sealed class TestCatalogCollection : ICatalogCollection
 
 internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItemsCollection
 {
+    public event EventHandler<CatalogItem>? Changed { add { } remove { } }
+
     private readonly Dictionary<string, CatalogItem> records = new(StringComparer.Ordinal);
     private readonly object gate = new();
     private PropertiesCollection properties = new();

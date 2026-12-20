@@ -53,6 +53,7 @@ public sealed class LocationsPlugin :
     private readonly INetworkAvailability? networkAvailability;
     private readonly ICatalogCollection? catalogs;
     private readonly LocationStore presets;
+    private readonly IUserInterfaceService? userInterface;
     private readonly object snapshotGate = new();
     private ResolutionSnapshot? resolutionSnapshot;
 
@@ -71,13 +72,14 @@ public sealed class LocationsPlugin :
 
     public LocationsPlugin(IHttpClient httpClient, IPluginDatabaseService database,
         INetworkAvailability? networkAvailability = null, ITranslationService? translations = null,
-        ICatalogCollection? catalogs = null)
+        ICatalogCollection? catalogs = null, IUserInterfaceService? userInterface = null)
     {
         text = translations;
         this.httpClient = httpClient;
         this.networkAvailability = networkAvailability;
         this.catalogs = catalogs;
-        presets = new LocationStore(database.OpenCollection("location-presets"));
+        this.userInterface = userInterface;
+        presets = new LocationStore(database.GetCollection<LocationPresetRecord, string>("location-presets"));
         translations?.RegisterCatalog(Catalogs);
     }
 
@@ -103,60 +105,24 @@ public sealed class LocationsPlugin :
         };
 
     /// <inheritdoc />
-    public IReadOnlyList<PluginConfigurationDescriptor> Configurations =>
-        [new(OptionsPageId, GetText(LocationsKeys.Locations), Order: -50)];
+    public IReadOnlyDictionary<string, IPluginConfigurationPage> ConfigurationPages =>
+        new Dictionary<string, IPluginConfigurationPage> { [OptionsPageId] = new LocationConfigurationPage(this) };
 
-    /// <inheritdoc />
-    public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
-        CancellationToken cancellationToken = default)
+    internal string ConfigurationTitle => GetText(LocationsKeys.Locations);
+    internal Task OpenConfigurationAsync(CancellationToken cancellationToken) =>
+        userInterface?.AvailableConfigurationPages.TryGetValue($"plugin:skycd.locations/{OptionsPageId}", out var page) == true
+            ? page.OpenAsync(cancellationToken) : Task.CompletedTask;
+
+    internal LocationOptionsDraft CreateConfigurationDraft() => new(presets);
+    internal LocationsView CreateConfigurationView(LocationsManagerViewModel viewModel) => new()
     {
-        ArgumentNullException.ThrowIfNull(request);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!Offers(request.ConfigurationId))
-        {
-            return Task.FromResult(new PluginConfigurationPage(
-                () => new TextBlock
-                {
-                    Text = $"Unsupported configuration '{request.ConfigurationId}'.",
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
-                },
-                _ => Task.FromResult(new PluginConfigurationResult
-                {
-                    Success = false,
-                    Error = $"Unsupported configuration '{request.ConfigurationId}'."
-                })));
-        }
+        DataContext = viewModel,
+        FindAddress = FindAddressAsync,
+        NetworkAvailability = networkAvailability,
+        TileHttpClient = httpClient
+    };
 
-        var draft = new LocationOptionsDraft(presets);
-        var viewModel = new LocationsManagerViewModel(draft, AskDeleteAsync);
-        var view = new LocationsView
-        {
-            DataContext = viewModel,
-            ApplyLocationEdits = () =>
-            {
-                draft.Apply();
-                NotifyDataChanged();
-            },
-            FindAddress = FindAddressAsync,
-            NetworkAvailability = networkAvailability,
-            TileHttpClient = httpClient
-        };
-        return Task.FromResult(new PluginConfigurationPage(
-            () => view,
-            token =>
-            {
-                token.ThrowIfCancellationRequested();
-                return Task.FromResult(new PluginConfigurationResult
-                {
-                    Success = true,
-                    Settings = request.CurrentSettings
-                });
-            }));
-    }
-
-    private bool Offers(string configurationId) =>
-        Configurations.Any(descriptor =>
-            descriptor.ConfigurationId.Equals(configurationId, StringComparison.OrdinalIgnoreCase));
+    internal void ConfigurationCommitted() => NotifyDataChanged();
 
     /// <inheritdoc />
     public IReadOnlyCollection<ICatalogItemDecoration> CatalogItemDecorations => [];

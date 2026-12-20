@@ -39,9 +39,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.100, 3.0.0-alpha.100]",
-        "resolved": "3.0.0-alpha.100",
-        "contentHash": "FgUkhlp7JrYMW338+y5Obb2pUF0C1Jx3WHh2qQOuPLggqw0WbZlTSqfuneMhE5Ysb3AUoUPQTviCQk8b5JX0hQ=="
+        "requested": "[3.0.0-alpha.103, 3.0.0-alpha.103]",
+        "resolved": "3.0.0-alpha.103",
+        "contentHash": "/CgnEYqEWIyIZfY58a8ch7yAvrl2f6Cifk1RJoNFDYOvc35JF3OiHpyegQaZMwdsMocSl2cvVyx7APlB8WtsFA=="
       },
       "SkyCD.UI.Localization": {
         "type": "Direct",
@@ -875,6 +875,14 @@
         "resolved": "6.21.0",
         "contentHash": "kSmfXXndfpWSGTISvsAp9qP0Y8Fm0v2+UiL97Gi4L6R+NOLbKFfQVMGH/aXkVe34RAD8fN7WsYePppDT93BtWg=="
       },
+      "SkyCD.Testing": {
+        "type": "Transitive",
+        "resolved": "3.0.0-alpha.7",
+        "contentHash": "JMsCbfrmNhJJ/qVV787zOzZbD1IW8VkWgAfDHnuOFkzOH+GP7iCIwiagIn0+bRPjTNw9YUoytlPQuf8WiarSWw==",
+        "dependencies": {
+          "SkyCD.SDK": "[3.0.0-alpha.90, 4.0.0)"
+        }
+      },
       "SkyCD.UI.Components": {
         "type": "Transitive",
         "resolved": "0.2.1",
@@ -1071,6 +1079,13 @@
           "Flags.Icons.Avalonia": "[3.4.3, )",
           "IconPacks.Avalonia": "[2.0.0, )",
           "Mapsui.Avalonia12": "[5.2.0, )"
+        }
+      },
+      "skycd.testsupport": {
+        "type": "Project",
+        "dependencies": {
+          "SkyCD.SDK": "[3.0.0-alpha.103, 3.0.0-alpha.103]",
+          "SkyCD.Testing": "[3.0.0-alpha.7, 3.0.0-alpha.7]"
         }
       },
       "skycd.ui": {

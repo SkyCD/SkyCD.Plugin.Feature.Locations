@@ -35,7 +35,7 @@ public sealed class LocationsEditorFocusTests
     public void AddFocusesTheModalAndEscapeDiscardsChanges(double scaling)
     {
         var database = new TestLocationDatabase();
-        var store = new LocationStore(database.OpenCollection("location-presets"));
+        var store = new LocationStore(database.GetCollection<LocationPresetRecord, string>("location-presets"));
         var initial = new LocationOptionsDraft(store);
         for (var index = 0; index < 30; index++)
         {

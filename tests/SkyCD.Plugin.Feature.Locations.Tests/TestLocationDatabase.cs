@@ -1,43 +1,24 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using SkyCD.SDK.Capabilities.Storage;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Models;
 using SkyCD.SDK.Services;
+using SkyCD.TestSupport;
 
 namespace SkyCD.Plugin.Feature.Locations;
 
 internal sealed class TestLocationDatabase : IPluginDatabaseService
 {
     internal const string CollectionName = "location-presets";
-    private readonly Dictionary<string, IPluginCollection> tables = new(StringComparer.Ordinal);
+    private readonly InMemoryPluginSettingsStorage storage = new();
 
-    public IPluginCollection OpenCollection(string name)
-    {
-        if (!tables.TryGetValue(name, out var collection))
-        {
-            collection = new TestCollection(name);
-            tables.Add(name, collection);
-        }
+    public IPluginSettingsCollection<TSettings, TId> GetSettingsCollection<TSettings, TId>()
+        where TSettings : class, IModel<TId>, new() where TId : notnull =>
+        storage.GetSettingsCollection<TSettings, TId>();
 
-        return collection;
-    }
+    public IPluginCollection<TRecord, TId> GetCollection<TRecord, TId>(string name)
+        where TRecord : class, IModel<TId> where TId : notnull =>
+        storage.GetCollection<TRecord, TId>(name);
 
-    public IPluginTemporaryCollection CreateTemporaryCollection(string name) =>
-        throw new NotSupportedException();
-
-    private sealed class TestCollection(string name) : IPluginCollection
-    {
-        private readonly Dictionary<string, PluginDocumentRecord> records = new(StringComparer.Ordinal);
-
-        public string Name => name;
-
-        public PluginDocumentRecord? Get(string id) => records.GetValueOrDefault(id);
-
-        public IReadOnlyList<PluginDocumentRecord> GetAll() => records.Values.ToArray();
-
-        public void Upsert(string id, IReadOnlyDictionary<string, object?> fields) =>
-            records[id] = new PluginDocumentRecord(id, new Dictionary<string, object?>(fields, StringComparer.Ordinal));
-
-        public void Delete(string id) => records.Remove(id);
-    }
+    public IPluginTemporaryCollection<TRecord, TId> CreateTemporaryCollection<TRecord, TId>(string name)
+        where TRecord : class, IModel<TId> where TId : notnull =>
+        storage.CreateTemporaryCollection<TRecord, TId>(name);
 }

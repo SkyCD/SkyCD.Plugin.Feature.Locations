@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Feature.Locations.Configuration;
 using SkyCD.Plugin.Feature.Locations.Models;
+using SkyCD.Plugin.Feature.Locations.Storage;
 using SkyCD.Plugin.Feature.Locations.Views;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Menu;
@@ -236,7 +237,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     public async Task PresetRenameDoesNotChangeExistingCatalogDefinitions()
     {
         var database = new TestLocationDatabase();
-        var presets = database.OpenCollection(PresetCollection);
+        var presets = database.GetCollection<LocationPresetRecord, string>(PresetCollection);
         SeedPreset(database, "garage", "Garage", new LocationGeography("High Street 1", null, null));
         var service = new TestCatalogCollection();
         var repository = service.Repository();
@@ -246,11 +247,12 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("file")!]));
-        presets.Upsert("garage", new Dictionary<string, object?>(StringComparer.Ordinal)
+        presets["garage"] = new LocationPresetRecord
         {
-            ["name"] = "Workshop",
-            ["address"] = "High Street 1"
-        });
+            Id = "garage",
+            Name = "Workshop",
+            Address = "High Street 1"
+        };
 
         Assert.Equal("Garage", column.GetValue(repository.GetRecord("file")!));
         var choices = plugin.GetLocationChoices(repository.Id);
@@ -431,15 +433,12 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         await plugin.ExecuteMenuCommandAsync("missing", new MenuCommandContext { Selection = [new CatalogItem("file", "File", CatalogItemKind.File)] });
         Assert.Equal(0, changed);
 
-        using var page = await plugin.CreatePageAsync(new SkyCD.SDK.Capabilities.Configuration.PluginConfigurationRequest
-        {
-            ConfigurationId = "locations"
-        });
+        using var page = await plugin.ConfigurationPages["locations"].CreatePageAsync();
         var view = Assert.IsType<LocationsView>(page.Content);
         var manager = Assert.IsType<LocationsManagerViewModel>(view.DataContext);
         manager.SaveLocation(null, "Attic", null);
         Assert.Equal(0, changed);
-        Assert.Null(view.CommitPreparedSettings());
+        await page.CommitAsync();
         Assert.Equal(1, changed);
     }
 
@@ -454,18 +453,17 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     private static void SeedPreset(TestLocationDatabase database, string id, string name,
         LocationGeography? geography = null)
     {
-        var fields = new Dictionary<string, object?>(StringComparer.Ordinal) { ["name"] = name };
-        if (geography is not null)
+        database.GetCollection<LocationPresetRecord, string>(PresetCollection)[id] = new LocationPresetRecord
         {
-            fields["address"] = geography.Address;
-            fields["latitude"] = geography.Latitude;
-            fields["longitude"] = geography.Longitude;
-            fields["countryCode"] = geography.CountryCode;
-            fields["city"] = geography.City;
-            fields["floor"] = geography.Floor;
-            fields["unit"] = geography.Unit;
-        }
-
-        database.OpenCollection(PresetCollection).Upsert(id, fields);
+            Id = id,
+            Name = name,
+            Address = geography?.Address,
+            Latitude = geography?.Latitude,
+            Longitude = geography?.Longitude,
+            CountryCode = geography?.CountryCode,
+            City = geography?.City,
+            Floor = geography?.Floor,
+            Unit = geography?.Unit
+        };
     }
 }

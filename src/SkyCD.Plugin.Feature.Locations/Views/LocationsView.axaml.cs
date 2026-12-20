@@ -8,11 +8,10 @@ using Avalonia.VisualTree;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Services;
-using SkyCD.UI.Configuration;
 
 namespace SkyCD.Plugin.Feature.Locations.Views;
 
-public partial class LocationsView : UserControl, IDeferredPluginSettings
+public partial class LocationsView : UserControl
 {
     private LocationsManagerViewModel? boundViewModel;
 
@@ -23,13 +22,6 @@ public partial class LocationsView : UserControl, IDeferredPluginSettings
     internal IHttpClient? TileHttpClient { get; init; }
 
     internal INetworkAvailability? NetworkAvailability { get; init; }
-
-    internal Action? ApplyLocationEdits { get; init; }
-
-    int IDeferredPluginSettings.CommitOrder => int.MaxValue;
-
-    public string? CommitPreparedSettings() =>
-        ApplyLocationEdits is { } apply ? boundViewModel?.ApplyPreparedLocationEdits(apply) : null;
 
     protected override void OnDataContextChanged(EventArgs e)
     {
