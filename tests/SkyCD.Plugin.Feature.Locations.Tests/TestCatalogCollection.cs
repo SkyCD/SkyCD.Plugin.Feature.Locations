@@ -64,6 +64,7 @@ internal sealed class TestCatalogRepository(string id) : ICatalog, ICatalogItems
     public string Id { get; } = id;
 
     public ICatalogItemsCollection Items => this;
+    public ICatalogActionLogCollection ActionLog { get; } = new CatalogActionLogSnapshot([]);
 
     public PropertiesCollection Properties
     {
