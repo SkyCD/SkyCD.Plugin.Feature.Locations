@@ -29,7 +29,7 @@ namespace SkyCD.Plugin.Feature.Locations;
 
 /// <summary>Manages reusable location presets, catalog location definitions and item references.</summary>
 public sealed class LocationsPlugin :
-    ICatalogFeaturePluginCapability, IMenuPluginCapability,
+    IProvidesDetailsColumns, IMenuPluginCapability,
     IPluginConfigurationCapability,
     ICatalogPropertyModelProvider
 {
@@ -87,9 +87,6 @@ public sealed class LocationsPlugin :
         LocationMapSource.FindAsync(httpClient, address, city, countryCode, cancellationToken);
 
     /// <inheritdoc />
-    public event EventHandler? DataChanged;
-
-    /// <inheritdoc />
     public IDictionary<string, Type> ItemPropertyModels { get; } =
         new Dictionary<string, Type>(StringComparer.Ordinal)
         {
@@ -121,10 +118,7 @@ public sealed class LocationsPlugin :
         TileHttpClient = httpClient
     };
 
-    internal void ConfigurationCommitted() => NotifyDataChanged();
-
-    /// <inheritdoc />
-    public IReadOnlyCollection<ICatalogItemDecoration> CatalogItemDecorations => [];
+    internal void ConfigurationCommitted() => InvalidateResolutionSnapshot();
 
     /// <inheritdoc />
     public IReadOnlyList<IDetailsColumn> DetailsColumns =>
@@ -329,6 +323,7 @@ public sealed class LocationsPlugin :
         foreach (var entry in entries)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            InvalidateResolutionSnapshot();
             if (await SetEntryLocationAsync(repository, entry.Id, snapshot.SourceId, cancellationToken) > 0)
             {
                 changed = true;
@@ -337,7 +332,7 @@ public sealed class LocationsPlugin :
 
         if (changed)
         {
-            NotifyDataChanged();
+            InvalidateResolutionSnapshot();
         }
 
         return changed;
@@ -362,6 +357,7 @@ public sealed class LocationsPlugin :
                 continue;
             }
 
+            InvalidateResolutionSnapshot();
             if (await SetEntryLocationAsync(repository, entry.Id, null, cancellationToken) > 0)
             {
                 changed = true;
@@ -370,7 +366,7 @@ public sealed class LocationsPlugin :
 
         if (changed)
         {
-            NotifyDataChanged();
+            InvalidateResolutionSnapshot();
         }
 
         return changed;
@@ -502,14 +498,13 @@ public sealed class LocationsPlugin :
     private static bool IsProtected(object? value) =>
         value is string text && text.StartsWith(ProtectedPrefix, StringComparison.Ordinal);
 
-    private void NotifyDataChanged()
+    private void InvalidateResolutionSnapshot()
     {
         lock (snapshotGate)
         {
             resolutionSnapshot = null;
         }
 
-        DataChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private static async Task<LocationPickerOption?> ShowLocationPickerAsync(
