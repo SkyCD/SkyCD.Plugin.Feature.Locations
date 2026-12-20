@@ -8,6 +8,7 @@ using SkyCD.Plugin.Feature.Locations.Configuration;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Views;
 using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Properties;
 using SkyCD.UI.Localization;
 using Xunit;
@@ -91,14 +92,14 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var changed = 0;
         plugin.DataChanged += (_, _) => changed++;
 
-        var commands = plugin.GetEntryCommands();
+        var commands = plugin.ContextMenuContributions;
         var assign = commands.Single(command => command.CommandId == LocationsPlugin.AssignLocationCommandId);
         var clear = commands.Single(command => command.CommandId == LocationsPlugin.ClearLocationCommandId);
         var entry = repository.GetRecord("file")!;
-        Assert.Null(assign.AppliesTo);
-        Assert.False(clear.AppliesTo!.Invoke(entry));
+        Assert.True(assign.CanExecute!.Invoke(new MenuCommandAvailabilityContext([entry], true)));
+        Assert.False(clear.CanExecute!.Invoke(new MenuCommandAvailabilityContext([entry], true)));
 
-        Assert.True(await plugin.ExecuteEntryCommandAsync(LocationsPlugin.AssignLocationCommandId, [entry]));
+        await plugin.ExecuteMenuCommandAsync(LocationsPlugin.AssignLocationCommandId, new MenuCommandContext { Selection = [entry] });
 
         Assert.Equal(1, changed);
         var updated = repository.GetRecord("file")!;
@@ -124,14 +125,14 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         Assert.Equal("Garage", choice.Name);
         Assert.Equal("High Street 1", choice.Snapshot.Address);
 
-        var column = Assert.Single(plugin.GetDetailsColumns());
-        var field = Assert.Single(plugin.GetAdvancedSearchFields());
+        var column = Assert.Single(plugin.DetailsColumns);
+        var field = Assert.Single(plugin.AdvancedSearchFields);
         Assert.Equal("Garage", column.SelectValue(updated));
         Assert.Equal("Garage", field.SelectValue?.Invoke(updated));
         Assert.True(field.Matches(updated));
 
-        Assert.True(clear.AppliesTo!.Invoke(updated));
-        Assert.True(await plugin.ExecuteEntryCommandAsync(LocationsPlugin.ClearLocationCommandId, [updated]));
+        Assert.True(clear.CanExecute!.Invoke(new MenuCommandAvailabilityContext([updated], true)));
+        await plugin.ExecuteMenuCommandAsync(LocationsPlugin.ClearLocationCommandId, new MenuCommandContext { Selection = [updated] });
         Assert.Equal(2, changed);
         var cleared = repository.GetRecord("file")!;
         Assert.False(cleared.Properties.ContainsKey(ItemLocation.PropertyKey));
@@ -207,7 +208,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var selectedName = "Garage";
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single(option => option.Name == selectedName)));
-        var column = Assert.Single(plugin.GetDetailsColumns());
+        var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("folder")!]));
         Assert.Equal("Garage", column.SelectValue(repository.GetRecord("folder")!));
@@ -242,7 +243,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         repository.Seed(new CatalogItem("file", "File", CatalogItemKind.File));
         var plugin = CreatePlugin(database, service, (options, _) =>
             Task.FromResult<LocationPickerOption?>(options.Single(option => option.Name == "Garage")));
-        var column = Assert.Single(plugin.GetDetailsColumns());
+        var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("file")!]));
         presets.Upsert("garage", new Dictionary<string, object?>(StringComparer.Ordinal)
@@ -279,7 +280,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
             }
         });
         var plugin = CreatePlugin(database, service);
-        var column = Assert.Single(plugin.GetDetailsColumns());
+        var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.Equal("Archive", column.SelectValue(repository.GetRecord("file")!));
         var choice = Assert.Single(plugin.GetLocationChoices(repository.Id));
@@ -320,7 +321,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
             }
         });
         var plugin = CreatePlugin(database, service);
-        var column = Assert.Single(plugin.GetDetailsColumns());
+        var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.Equal("Archive", column.SelectValue(repository.GetRecord("file")!));
         var choice = Assert.Single(plugin.GetLocationChoices(repository.Id));
@@ -419,7 +420,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
     }
 
     [Fact]
-    public async Task UnknownCommandReturnsFalseAndOptionsCommitRaisesDataChanged()
+    public async Task UnknownCommandDoesNothingAndOptionsCommitRaisesDataChanged()
     {
         var database = new TestLocationDatabase();
         SeedPreset(database, "garage", "Garage");
@@ -427,7 +428,8 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var changed = 0;
         plugin.DataChanged += (_, _) => changed++;
 
-        Assert.False(await plugin.ExecuteEntryCommandAsync("missing", new CatalogItem("file", "File", CatalogItemKind.File)));
+        await plugin.ExecuteMenuCommandAsync("missing", new MenuCommandContext { Selection = [new CatalogItem("file", "File", CatalogItemKind.File)] });
+        Assert.Equal(0, changed);
 
         using var page = await plugin.CreatePageAsync(new SkyCD.SDK.Capabilities.Configuration.PluginConfigurationRequest
         {
