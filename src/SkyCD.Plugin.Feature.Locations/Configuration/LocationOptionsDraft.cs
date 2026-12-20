@@ -75,6 +75,10 @@ internal sealed class LocationOptionsDraft
         }
     }
 
+    internal bool IsChanged => edits.Count > 0;
+
+    internal void Validate() => store.Validate(edits, originalIds);
+
     internal void Apply()
     {
         if (edits.Count == 0)

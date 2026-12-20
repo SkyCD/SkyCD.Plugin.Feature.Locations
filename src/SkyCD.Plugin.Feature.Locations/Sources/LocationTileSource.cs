@@ -6,11 +6,11 @@ using System.Threading.Tasks;
 using BruTile;
 using BruTile.Predefined;
 using BruTile.Web;
-using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Feature.Locations.Sources;
 
-internal sealed class LocationTileSource(IHttpClient httpClient, CancellationToken lifetime = default,
+internal sealed class LocationTileSource(IHttpClientService httpClient, CancellationToken lifetime = default,
     string? cacheDirectory = null)
     : HttpTileSource(new GlobalSphericalMercator(), "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 {

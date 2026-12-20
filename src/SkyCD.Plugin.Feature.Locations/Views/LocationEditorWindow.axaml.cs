@@ -20,7 +20,6 @@ using Mapsui.Tiling.Layers;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Sources;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Services;
 using SkyCD.UI.Controls.Inputs;
 using SkyCD.UI.Localization;
@@ -59,7 +58,7 @@ public partial class LocationEditorWindow : Window
     internal LocationEditorWindow(string? name, LocationGeography? geography,
         Func<string, LocationGeography?, string?>? save, Func<byte[]?>? loadMap = null,
         Func<string, string, string, CancellationToken, Task<LocationSearchResult[]>>? findAddress = null,
-        INetworkAvailability? networkAvailability = null, IHttpClient? tileHttpClient = null)
+        INetworkAvailability? networkAvailability = null, IHttpClientService? tileHttpClient = null)
     {
         this.save = save;
         this.networkAvailability = networkAvailability;

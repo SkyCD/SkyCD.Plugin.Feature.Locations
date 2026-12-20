@@ -15,7 +15,6 @@ using SkyCD.SDK.Capabilities;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Collections;
 using SkyCD.SDK.Services;
 using SkyCD.SDK.Extensions;
@@ -49,10 +48,11 @@ public sealed class LocationsPlugin :
         new(typeof(LocationsPlugin).Assembly, "SkyCD.Plugin.Feature.Locations.Translations.");
 
     private readonly ITranslationService? text;
-    private readonly IHttpClient httpClient;
+    private readonly IHttpClientService httpClient;
     private readonly INetworkAvailability? networkAvailability;
     private readonly ICatalogCollection? catalogs;
     private readonly LocationStore presets;
+    private readonly IUserInterfaceService? userInterface;
     private readonly object snapshotGate = new();
     private ResolutionSnapshot? resolutionSnapshot;
 
@@ -69,15 +69,16 @@ public sealed class LocationsPlugin :
         init;
     } = ShowLocationPickerAsync;
 
-    public LocationsPlugin(IHttpClient httpClient, IPluginDatabaseService database,
+    public LocationsPlugin(IHttpClientService httpClient, IPluginDatabaseService database,
         INetworkAvailability? networkAvailability = null, ITranslationService? translations = null,
-        ICatalogCollection? catalogs = null)
+        ICatalogCollection? catalogs = null, IUserInterfaceService? userInterface = null)
     {
         text = translations;
         this.httpClient = httpClient;
         this.networkAvailability = networkAvailability;
         this.catalogs = catalogs;
-        presets = new LocationStore(database.OpenCollection("location-presets"));
+        this.userInterface = userInterface;
+        presets = new LocationStore(database.GetCollection<LocationPresetRecord, string>("location-presets"));
         translations?.RegisterCatalog(Catalogs);
     }
 
@@ -103,60 +104,24 @@ public sealed class LocationsPlugin :
         };
 
     /// <inheritdoc />
-    public IReadOnlyList<PluginConfigurationDescriptor> Configurations =>
-        [new(OptionsPageId, GetText(LocationsKeys.Locations), Order: -50)];
+    public IReadOnlyDictionary<string, IPluginConfigurationPage> ConfigurationPages =>
+        new Dictionary<string, IPluginConfigurationPage> { [OptionsPageId] = new LocationConfigurationPage(this) };
 
-    /// <inheritdoc />
-    public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
-        CancellationToken cancellationToken = default)
+    internal string ConfigurationTitle => GetText(LocationsKeys.Locations);
+    internal Task OpenConfigurationAsync(CancellationToken cancellationToken) =>
+        userInterface?.AvailableConfigurationPages.TryGetValue($"plugin:skycd.locations/{OptionsPageId}", out var page) == true
+            ? page.OpenAsync(cancellationToken) : Task.CompletedTask;
+
+    internal LocationOptionsDraft CreateConfigurationDraft() => new(presets);
+    internal LocationsView CreateConfigurationView(LocationsManagerViewModel viewModel) => new()
     {
-        ArgumentNullException.ThrowIfNull(request);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!Offers(request.ConfigurationId))
-        {
-            return Task.FromResult(new PluginConfigurationPage(
-                () => new TextBlock
-                {
-                    Text = $"Unsupported configuration '{request.ConfigurationId}'.",
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
-                },
-                _ => Task.FromResult(new PluginConfigurationResult
-                {
-                    Success = false,
-                    Error = $"Unsupported configuration '{request.ConfigurationId}'."
-                })));
-        }
+        DataContext = viewModel,
+        FindAddress = FindAddressAsync,
+        NetworkAvailability = networkAvailability,
+        TileHttpClient = httpClient
+    };
 
-        var draft = new LocationOptionsDraft(presets);
-        var viewModel = new LocationsManagerViewModel(draft, AskDeleteAsync);
-        var view = new LocationsView
-        {
-            DataContext = viewModel,
-            ApplyLocationEdits = () =>
-            {
-                draft.Apply();
-                NotifyDataChanged();
-            },
-            FindAddress = FindAddressAsync,
-            NetworkAvailability = networkAvailability,
-            TileHttpClient = httpClient
-        };
-        return Task.FromResult(new PluginConfigurationPage(
-            () => view,
-            token =>
-            {
-                token.ThrowIfCancellationRequested();
-                return Task.FromResult(new PluginConfigurationResult
-                {
-                    Success = true,
-                    Settings = request.CurrentSettings
-                });
-            }));
-    }
-
-    private bool Offers(string configurationId) =>
-        Configurations.Any(descriptor =>
-            descriptor.ConfigurationId.Equals(configurationId, StringComparison.OrdinalIgnoreCase));
+    internal void ConfigurationCommitted() => NotifyDataChanged();
 
     /// <inheritdoc />
     public IReadOnlyCollection<ICatalogItemDecoration> CatalogItemDecorations => [];

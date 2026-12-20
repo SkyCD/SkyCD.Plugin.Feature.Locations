@@ -21,6 +21,7 @@
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="$(SkyCDHostRoot)/src/SkyCD.UI/SkyCD.UI.csproj" />
+        <ProjectReference Include="$(SkyCDHostRoot)/tests/SkyCD.TestSupport/SkyCD.TestSupport.csproj" />
         <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.6]" />
         <ProjectReference Include="../../src/SkyCD.Plugin.Feature.Locations/SkyCD.Plugin.Feature.Locations.csproj" />
         <Compile Include="../SkyCD.Plugin.Feature.Locations.Tests/TestLocationDatabase.cs" Link="TestLocationDatabase.cs" />
