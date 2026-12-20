@@ -55,7 +55,8 @@ public sealed class LocationsPluginTests : IDisposable
         Assert.True(field.Matches(mapped));
         Assert.False(field.Matches(unmapped));
         Assert.Equal("Garage", field.SelectValue?.Invoke(mapped));
-        Assert.IsNotAssignableFrom<IMenuPluginCapability>(plugin);
+        Assert.Empty(plugin.MenuContributions);
+        Assert.Equal(2, plugin.ContextMenuContributions.Count);
     }
 
     [Fact]

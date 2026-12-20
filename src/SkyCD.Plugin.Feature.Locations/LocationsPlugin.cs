@@ -13,6 +13,7 @@ using SkyCD.Plugin.Feature.Locations.Storage;
 using SkyCD.Plugin.Feature.Locations.Views;
 using SkyCD.SDK.Capabilities;
 using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Collections;
@@ -29,7 +30,7 @@ namespace SkyCD.Plugin.Feature.Locations;
 
 /// <summary>Manages reusable location presets, catalog location definitions and item references.</summary>
 public sealed class LocationsPlugin :
-    ICatalogFeaturePluginCapability,
+    ICatalogFeaturePluginCapability, IMenuPluginCapability,
     IPluginConfigurationCapability,
     ICatalogPropertyModelProvider
 {
@@ -180,41 +181,38 @@ public sealed class LocationsPlugin :
             EffectiveLocationName)
     ];
 
-    /// <inheritdoc />
-    public IReadOnlyList<EntryCommandContribution> EntryCommands =>
+    public IReadOnlyCollection<MenuContribution> MenuContributions => [];
+
+    public IReadOnlyCollection<MenuContribution> ContextMenuContributions =>
     [
-        new(AssignLocationCommandId, GetText(LocationsKeys.AssignLocation), 60),
-        new(ClearLocationCommandId, GetText(LocationsKeys.ClearLocation), 61)
+        new(AssignLocationCommandId, GetText(LocationsKeys.AssignLocation), Order: 60)
         {
-            AppliesTo = HasDirectLocation
+            CanExecute = context => context.Selection.Count > 0
+        },
+        new(ClearLocationCommandId, GetText(LocationsKeys.ClearLocation), Order: 61)
+        {
+            CanExecute = context => context.Selection.Count > 0 && context.Selection.All(HasDirectLocation)
         }
     ];
 
-    /// <inheritdoc />
-    public Task<bool> ExecuteEntryCommandAsync(string commandId, CatalogItem entry,
-        CancellationToken cancellationToken = default) =>
-        ExecuteEntryCommandAsync(commandId, [entry], cancellationToken);
-
-    /// <inheritdoc />
-    public async Task<bool> ExecuteEntryCommandAsync(string commandId, IReadOnlyList<CatalogItem> entries,
+    public async Task ExecuteMenuCommandAsync(string commandId, MenuCommandContext context,
         CancellationToken cancellationToken = default)
     {
+        var entries = context.Selection;
         if (entries.Count == 0)
         {
-            return false;
+            return;
         }
 
         if (string.Equals(commandId, AssignLocationCommandId, StringComparison.OrdinalIgnoreCase))
         {
-            return await AssignLocationAsync(entries, cancellationToken);
+            await AssignLocationAsync(entries, cancellationToken);
         }
-
-        if (string.Equals(commandId, ClearLocationCommandId, StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(commandId, ClearLocationCommandId, StringComparison.OrdinalIgnoreCase)
+                 && entries.All(HasDirectLocation))
         {
-            return await ClearLocationAsync(entries, cancellationToken);
+            await ClearLocationAsync(entries, cancellationToken);
         }
-
-        return false;
     }
 
     internal IReadOnlyList<LocationPickerOption> GetLocationChoices(string catalogId)
