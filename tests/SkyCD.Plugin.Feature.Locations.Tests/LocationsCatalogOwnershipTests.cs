@@ -126,18 +126,18 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         Assert.Equal("High Street 1", choice.Snapshot.Address);
 
         var column = Assert.Single(plugin.DetailsColumns);
-        var field = Assert.Single(plugin.AdvancedSearchFields);
-        Assert.Equal("Garage", column.SelectValue(updated));
-        Assert.Equal("Garage", field.SelectValue?.Invoke(updated));
-        Assert.True(field.Matches(updated));
+        var field = Assert.Single(plugin.DetailsColumns);
+        Assert.Equal("Garage", column.GetValue(updated));
+        Assert.Equal("Garage", field.GetValue(updated));
+        Assert.True(field.BuildFilter(CatalogComparisonMethod.IsPresent, string.Empty).Compile()(updated));
 
         Assert.True(clear.CanExecute!.Invoke(new MenuCommandAvailabilityContext([updated], true)));
         await plugin.ExecuteMenuCommandAsync(LocationsPlugin.ClearLocationCommandId, new MenuCommandContext { Selection = [updated] });
         Assert.Equal(2, changed);
         var cleared = repository.GetRecord("file")!;
         Assert.False(cleared.Properties.ContainsKey(ItemLocation.PropertyKey));
-        Assert.Null(column.SelectValue(cleared));
-        Assert.False(field.Matches(cleared));
+        Assert.Null(column.GetValue(cleared));
+        Assert.False(field.BuildFilter(CatalogComparisonMethod.IsPresent, string.Empty).Compile()(cleared));
         var clearedChoice = Assert.Single(plugin.GetLocationChoices(repository.Id));
         Assert.Equal("loc-garage", clearedChoice.Id);
         Assert.Equal("loc-garage", clearedChoice.Snapshot.SourceId);
@@ -211,25 +211,25 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var column = Assert.Single(plugin.DetailsColumns);
 
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("folder")!]));
-        Assert.Equal("Garage", column.SelectValue(repository.GetRecord("folder")!));
-        Assert.Equal("Garage", column.SelectValue(repository.GetRecord("child")!));
-        Assert.Equal("Garage", column.SelectValue(repository.GetRecord("grandchild")!));
+        Assert.Equal("Garage", column.GetValue(repository.GetRecord("folder")!));
+        Assert.Equal("Garage", column.GetValue(repository.GetRecord("child")!));
+        Assert.Equal("Garage", column.GetValue(repository.GetRecord("grandchild")!));
 
         selectedName = "Workshop";
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("folder")!]));
-        Assert.Equal("Workshop", column.SelectValue(repository.GetRecord("folder")!));
-        Assert.Equal("Workshop", column.SelectValue(repository.GetRecord("child")!));
-        Assert.Equal("Workshop", column.SelectValue(repository.GetRecord("grandchild")!));
+        Assert.Equal("Workshop", column.GetValue(repository.GetRecord("folder")!));
+        Assert.Equal("Workshop", column.GetValue(repository.GetRecord("child")!));
+        Assert.Equal("Workshop", column.GetValue(repository.GetRecord("grandchild")!));
 
         selectedName = "Attic";
         Assert.True(await plugin.AssignLocationAsync([repository.GetRecord("child")!]));
-        Assert.Equal("Workshop", column.SelectValue(repository.GetRecord("folder")!));
-        Assert.Equal("Attic", column.SelectValue(repository.GetRecord("child")!));
-        Assert.Equal("Attic", column.SelectValue(repository.GetRecord("grandchild")!));
+        Assert.Equal("Workshop", column.GetValue(repository.GetRecord("folder")!));
+        Assert.Equal("Attic", column.GetValue(repository.GetRecord("child")!));
+        Assert.Equal("Attic", column.GetValue(repository.GetRecord("grandchild")!));
 
         Assert.True(await plugin.ClearLocationAsync([repository.GetRecord("child")!]));
-        Assert.Equal("Workshop", column.SelectValue(repository.GetRecord("child")!));
-        Assert.Equal("Workshop", column.SelectValue(repository.GetRecord("grandchild")!));
+        Assert.Equal("Workshop", column.GetValue(repository.GetRecord("child")!));
+        Assert.Equal("Workshop", column.GetValue(repository.GetRecord("grandchild")!));
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
             ["address"] = "High Street 1"
         });
 
-        Assert.Equal("Garage", column.SelectValue(repository.GetRecord("file")!));
+        Assert.Equal("Garage", column.GetValue(repository.GetRecord("file")!));
         var choices = plugin.GetLocationChoices(repository.Id);
         Assert.Equal(["Garage", "Workshop"], choices.Select(choice => choice.Name));
         Assert.Equal("loc-garage", choices.Single(choice => choice.Name == "Garage").Id);
@@ -282,7 +282,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var plugin = CreatePlugin(database, service);
         var column = Assert.Single(plugin.DetailsColumns);
 
-        Assert.Equal("Archive", column.SelectValue(repository.GetRecord("file")!));
+        Assert.Equal("Archive", column.GetValue(repository.GetRecord("file")!));
         var choice = Assert.Single(plugin.GetLocationChoices(repository.Id));
         Assert.Equal("loc-garage", choice.Id);
         Assert.Equal("Archive", choice.Name);
@@ -323,7 +323,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var plugin = CreatePlugin(database, service);
         var column = Assert.Single(plugin.DetailsColumns);
 
-        Assert.Equal("Archive", column.SelectValue(repository.GetRecord("file")!));
+        Assert.Equal("Archive", column.GetValue(repository.GetRecord("file")!));
         var choice = Assert.Single(plugin.GetLocationChoices(repository.Id));
         Assert.Equal("Archive", choice.Name);
         Assert.Equal("Gedimino 9", choice.Snapshot.Address);

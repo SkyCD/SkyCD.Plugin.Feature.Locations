@@ -48,13 +48,13 @@ public sealed class LocationsPluginTests : IDisposable
 
         var column = Assert.Single(plugin.DetailsColumns);
         Assert.Equal("location", column.Key);
-        Assert.Equal("Garage", column.SelectValue(mapped));
-        Assert.Null(column.SelectValue(unmapped));
+        Assert.Equal("Garage", column.GetValue(mapped));
+        Assert.Null(column.GetValue(unmapped));
 
-        var field = Assert.Single(plugin.AdvancedSearchFields);
-        Assert.True(field.Matches(mapped));
-        Assert.False(field.Matches(unmapped));
-        Assert.Equal("Garage", field.SelectValue?.Invoke(mapped));
+        var field = Assert.Single(plugin.DetailsColumns);
+        Assert.True(field.BuildFilter(CatalogComparisonMethod.IsPresent, string.Empty).Compile()(mapped));
+        Assert.False(field.BuildFilter(CatalogComparisonMethod.IsPresent, string.Empty).Compile()(unmapped));
+        Assert.Equal("Garage", field.GetValue(mapped));
         Assert.Empty(plugin.MenuContributions);
         Assert.Equal(2, plugin.ContextMenuContributions.Count);
     }
