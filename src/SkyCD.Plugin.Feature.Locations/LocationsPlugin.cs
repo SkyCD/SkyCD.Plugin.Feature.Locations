@@ -159,7 +159,7 @@ public sealed class LocationsPlugin :
             descriptor.ConfigurationId.Equals(configurationId, StringComparison.OrdinalIgnoreCase));
 
     /// <inheritdoc />
-    public IReadOnlyList<EntryDecoration> GetEntryDecorations(IReadOnlyList<CatalogItem> entries) => [];
+    public IReadOnlyCollection<ICatalogItemDecoration> CatalogItemDecorations => [];
 
     /// <inheritdoc />
     public IReadOnlyList<DetailsColumnContribution> DetailsColumns =>
