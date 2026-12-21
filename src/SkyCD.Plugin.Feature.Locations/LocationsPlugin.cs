@@ -124,39 +124,21 @@ public sealed class LocationsPlugin :
     public IReadOnlyList<IDetailsColumn> DetailsColumns =>
         [new LocationColumn(this, ColumnKey, GetText(LocationsKeys.LocationColumn))];
 
-    public IReadOnlyCollection<MenuContribution> MenuContributions => [];
+    public IReadOnlyCollection<IPositionedMenuItem> MenuContributions => [];
 
-    public IReadOnlyCollection<MenuContribution> ContextMenuContributions =>
+    public IReadOnlyCollection<IPositionedMenuItem> ContextMenuContributions =>
     [
-        new(AssignLocationCommandId, GetText(LocationsKeys.AssignLocation), Order: 60)
+        new PluginMenuItem(AssignLocationCommandId, GetText(LocationsKeys.AssignLocation), Order: 60)
         {
-            CanExecute = context => context.Selection.Count > 0
+            Enabled = (_, selection) => Task.FromResult(selection.Count > 0),
+            Run = async (_, selection, token) => { if (selection.Count > 0) await AssignLocationAsync(selection.ToArray(), token); }
         },
-        new(ClearLocationCommandId, GetText(LocationsKeys.ClearLocation), Order: 61)
+        new PluginMenuItem(ClearLocationCommandId, GetText(LocationsKeys.ClearLocation), Order: 61)
         {
-            CanExecute = context => context.Selection.Count > 0 && context.Selection.All(HasDirectLocation)
+            Enabled = (_, selection) => Task.FromResult(selection.Count > 0 && selection.All(HasDirectLocation)),
+            Run = async (_, selection, token) => { if (selection.Count > 0 && selection.All(HasDirectLocation)) await ClearLocationAsync(selection.ToArray(), token); }
         }
     ];
-
-    public async Task ExecuteMenuCommandAsync(string commandId, MenuCommandContext context,
-        CancellationToken cancellationToken = default)
-    {
-        var entries = context.Selection;
-        if (entries.Count == 0)
-        {
-            return;
-        }
-
-        if (string.Equals(commandId, AssignLocationCommandId, StringComparison.OrdinalIgnoreCase))
-        {
-            await AssignLocationAsync(entries, cancellationToken);
-        }
-        else if (string.Equals(commandId, ClearLocationCommandId, StringComparison.OrdinalIgnoreCase)
-                 && entries.All(HasDirectLocation))
-        {
-            await ClearLocationAsync(entries, cancellationToken);
-        }
-    }
 
     internal IReadOnlyList<LocationPickerOption> GetLocationChoices(string catalogId)
     {
