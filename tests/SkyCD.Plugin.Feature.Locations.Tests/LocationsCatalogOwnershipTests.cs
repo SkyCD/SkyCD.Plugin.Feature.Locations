@@ -97,10 +97,10 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var assign = commands.Single(command => command.CommandId == LocationsPlugin.AssignLocationCommandId);
         var clear = commands.Single(command => command.CommandId == LocationsPlugin.ClearLocationCommandId);
         var entry = repository.GetRecord("file")!;
-        Assert.True(assign.CanExecute!.Invoke(new MenuCommandAvailabilityContext([entry], true)));
-        Assert.False(clear.CanExecute!.Invoke(new MenuCommandAvailabilityContext([entry], true)));
+        Assert.True(await assign.IsEnabledAsync(repository, [entry]));
+        Assert.False(await clear.IsEnabledAsync(repository, [entry]));
 
-        await plugin.ExecuteMenuCommandAsync(LocationsPlugin.AssignLocationCommandId, new MenuCommandContext { Selection = [entry] });
+        await assign.ExecuteAsync(repository, [entry]);
 
         Assert.Equal(1, changed);
         var updated = repository.GetRecord("file")!;
@@ -132,8 +132,8 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         Assert.Equal("Garage", field.GetValue(updated));
         Assert.True(field.BuildFilter(CatalogComparisonMethod.IsPresent, string.Empty).Compile()(updated));
 
-        Assert.True(clear.CanExecute!.Invoke(new MenuCommandAvailabilityContext([updated], true)));
-        await plugin.ExecuteMenuCommandAsync(LocationsPlugin.ClearLocationCommandId, new MenuCommandContext { Selection = [updated] });
+        Assert.True(await clear.IsEnabledAsync(repository, [updated]));
+        await clear.ExecuteAsync(repository, [updated]);
         Assert.Equal(2, changed);
         var cleared = repository.GetRecord("file")!;
         Assert.False(cleared.Properties.ContainsKey(ItemLocation.PropertyKey));
@@ -430,7 +430,7 @@ public sealed class LocationsCatalogOwnershipTests : IDisposable
         var changed = 0;
         database.GetCollection<LocationPresetRecord, string>(PresetCollection).Changed += (_, _) => changed++;
 
-        await plugin.ExecuteMenuCommandAsync("missing", new MenuCommandContext { Selection = [new CatalogItem("file", "File", CatalogItemKind.File)] });
+        Assert.DoesNotContain(plugin.ContextMenuContributions, item => item.CommandId == "missing");
         Assert.Equal(0, changed);
 
         using var page = await plugin.ConfigurationPages["locations"].CreatePageAsync();
