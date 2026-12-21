@@ -11,7 +11,7 @@ using Mapsui.Rendering;
 using Mapsui.Rendering.Skia;
 using Mapsui.Tiling.Layers;
 using SkyCD.Plugin.Feature.Locations.Sources;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Networking;
 using SkiaSharp;
 using Xunit;
 

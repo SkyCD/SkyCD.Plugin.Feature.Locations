@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Networking;
 
 namespace SkyCD.Plugin.Feature.Locations.Sources;
 

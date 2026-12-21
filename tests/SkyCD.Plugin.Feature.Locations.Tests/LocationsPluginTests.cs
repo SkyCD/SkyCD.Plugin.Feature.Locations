@@ -1,4 +1,4 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,16 +6,16 @@ using System.Text;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Views;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Menu;
-using SkyCD.SDK.Collections;
+using SkyCD.SDK.UI.Catalog.Columns;
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.UI.Menu;
+using SkyCD.SDK.Database.PluginData;
 using SkyCD.Plugin.Feature.Locations.Storage;
 using SkyCD.UI.Dialogs;
 using SkyCD.TestSupport;
 using SkyCD.UI.Localization;
 using Xunit;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 
 namespace SkyCD.Plugin.Feature.Locations.Tests;
 
@@ -32,14 +32,14 @@ public sealed class LocationsPluginTests : IDisposable
         var plugin = CreatePlugin(new TestLocationDatabase());
         var mapped = new CatalogItem("file", "File", CatalogItemKind.File)
         {
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection
             {
                 [ItemLocation.PropertyKey] = new ItemLocation { SourceId = "garage", Name = "Garage" }
             }
         };
         var unmapped = mapped with
         {
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection
             {
                 [ItemLocation.PropertyKey] = new ItemLocation { SourceId = "unresolved" }
             }

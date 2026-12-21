@@ -1,4 +1,4 @@
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Collections;
 
 namespace SkyCD.Plugin.Feature.Locations.Storage;
 
