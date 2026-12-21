@@ -20,7 +20,7 @@ using SkyCD.UI.Controls.Inputs;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Views;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Networking;
 using SkyCD.UI.Localization;
 using Xunit;
 

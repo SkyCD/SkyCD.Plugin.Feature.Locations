@@ -20,7 +20,7 @@ using Mapsui.Tiling.Layers;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Sources;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Networking;
 using SkyCD.UI.Controls.Inputs;
 using SkyCD.UI.Localization;
 

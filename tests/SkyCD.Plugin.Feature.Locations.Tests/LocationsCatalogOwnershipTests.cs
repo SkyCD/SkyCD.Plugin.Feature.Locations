@@ -8,12 +8,12 @@ using SkyCD.Plugin.Feature.Locations.Configuration;
 using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Storage;
 using SkyCD.Plugin.Feature.Locations.Views;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.Menu;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.UI.Catalog.Columns;
+using SkyCD.SDK.UI.Menu;
+using SkyCD.SDK.Database.Catalog.Properties;
 using SkyCD.UI.Localization;
 using Xunit;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 

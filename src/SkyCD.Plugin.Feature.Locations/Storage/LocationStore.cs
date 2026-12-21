@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SkyCD.Plugin.Feature.Locations.Exceptions;
 using SkyCD.Plugin.Feature.Locations.Models;
-using SkyCD.SDK.Collections;
+using SkyCD.SDK.Database.PluginData;
 
 namespace SkyCD.Plugin.Feature.Locations.Storage;
 

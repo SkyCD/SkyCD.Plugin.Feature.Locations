@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using BruTile;
 using BruTile.Predefined;
 using BruTile.Web;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Networking;
 
 namespace SkyCD.Plugin.Feature.Locations.Sources;
 

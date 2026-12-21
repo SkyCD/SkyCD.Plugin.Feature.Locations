@@ -11,27 +11,29 @@ using SkyCD.Plugin.Feature.Locations.Models;
 using SkyCD.Plugin.Feature.Locations.Sources;
 using SkyCD.Plugin.Feature.Locations.Storage;
 using SkyCD.Plugin.Feature.Locations.Views;
-using SkyCD.SDK.Capabilities;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Capabilities.Menu;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Services;
-using SkyCD.SDK.Extensions;
+
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.UI.Catalog.Columns;
+using SkyCD.SDK.UI.Menu;
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.PluginData;
 using SkyCD.SDK.Localization;
+using SkyCD.SDK.Networking;
+using SkyCD.SDK.UI;
+using SkyCD.SDK.Database.Catalog.Queries;
 using SkyCD.SDK.Plugins;
-using SkyCD.SDK.Properties;
 using SkyCD.UI.Dialogs;
 using SkyCD.UI.Localization;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 
 namespace SkyCD.Plugin.Feature.Locations;
 
 /// <summary>Manages reusable location presets, catalog location definitions and item references.</summary>
 public sealed class LocationsPlugin :
-    IProvidesDetailsColumns, IMenuPluginCapability,
+    IDetailsColumnsCapability, IMenuPluginCapability,
     IPluginConfigurationCapability,
-    ICatalogPropertyModelProvider
+    ICatalogPropertyModelProviderCapability
 {
     private const string OptionsPageId = "locations";
     private const string ColumnKey = "location";
